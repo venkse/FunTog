@@ -37,8 +37,15 @@ nobody can rig it, and because it's chance, nobody was overruled. The Ledger sta
 ## Beat 6 — the Ledger (15s)
 Click **Fast-forward one week**. A second night runs for real: 3–1, Dev outvoted.
 The Ledger table marks **Dev ← owed one**, and the character says so in its own voice.
-Say: *"FunTog remembers who gave way. The next close call leans Dev's way. Quiet
-friends stop losing every night — that's retention."*
+Say: *"FunTog remembers who gave way. Watch what that means."*
+
+## Beat 7 — the payoff (15s) · **the money moment**
+Click **One more week: payback time**. A third night runs: another dead 2–2 tie…
+but this time **no wheel spins**. The verdict engine consults the Ledger first —
+Dev is owed — so the tie goes to Dev's pick, on screen with the ⚖️ line.
+Say: *"Tie again — but the Ledger has something to say. Dev gave way last week, so
+tonight the tie is Dev's. Fairness lives upstream of the wheel; the wheel is never
+weighted. Quiet friends stop losing every night — **that's** why crews keep FunTog."*
 
 ## Close
 *"Everything you just clicked is the production engine — six services, 76 tests,
