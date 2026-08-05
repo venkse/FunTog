@@ -63,14 +63,34 @@
   .links a:hover{border-color:var(--coral);background:rgba(255,111,97,.14)}
   footer{margin-top:34px;color:var(--muted);font-size:.8rem;text-align:center;line-height:1.6}
   footer a{color:var(--blush)}
+
+  /* --- character layer --- */
+  #mascot{width:150px;height:154px;margin-bottom:4px}
+  #personas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2px 0 6px}
+  .persona{
+    font-family:"Fredoka";font-weight:600;font-size:.85rem;cursor:pointer;
+    color:var(--cream);background:rgba(255,255,255,.07);
+    border:1.5px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 14px;
+    transition:transform .1s, background .15s;
+  }
+  .persona:hover{transform:translateY(-2px)}
+  .persona.on{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+  #persona-tone{color:var(--muted);font-size:.85rem;font-style:italic;margin:0 0 18px;text-align:center;min-height:1.2em}
+  #intro{font-family:"Fredoka";font-weight:600;color:var(--spark);text-align:center;margin:24px 0 -8px;min-height:1.3em}
+  .plan .tagline{margin:-4px 0 0;color:var(--muted);font-size:.85rem;font-style:italic}
+  .plan .pitch{margin:0;color:var(--cream);font-size:.92rem;line-height:1.45}
+  .plan .arc{margin:0 0 2px;color:var(--muted);font-size:.78rem;letter-spacing:.02em}
 </style>
 </head>
 <body>
-  <p class="eyebrow">Group event planner</p>
+  <div id="mascot" aria-label="FunTog mascot"></div>
+<p class="eyebrow">Group event planner</p>
   <h1>Meet <b>FunTog</b></h1>
   <p class="sub">The cheeky friend who actually plans the night. Type a vibe — the real
   suggestion engine (running right here in your browser) drafts three night arcs and grounds
   them against the venue knowledge service.</p>
+<div id="personas" role="group" aria-label="Choose your FunTog"></div>
+<p id="persona-tone"></p>
 
   <form id="form">
     <input id="vibe" placeholder="vibe — e.g. rooftop sunset drinks" value="chill birthday dinner" aria-label="vibe" />
@@ -82,6 +102,7 @@
     <button type="submit">Plan my night</button>
   </form>
 
+  <p id="intro"></p>
   <section id="plans" aria-live="polite"></section>
   <p class="empty" id="empty">Hit “Plan my night” to see FunTog cook.</p>
 
