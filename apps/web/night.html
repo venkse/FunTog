@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FunTog · Demo Night</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --plum:#1E1430; --plum-2:#2A1C44; --coral:#FF6F61; --coral-dark:#E8533F;
+    --flame-1:#FFD66B; --flame-2:#FF8A3D; --spark:#FFE08A; --blush:#FF9E8A;
+    --cream:#F6ECD9; --muted:#B9A7C9; --ink:#23163B; --green:#6BD68A;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;color:var(--cream);font-family:"Nunito",system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% 8%, #34225A 0%, var(--plum) 55%, #160E26 100%);
+    display:flex;flex-direction:column;align-items:center;padding:32px 18px 64px;
+  }
+  .eyebrow{font-weight:700;letter-spacing:.28em;text-transform:uppercase;font-size:.7rem;color:var(--muted);margin:0}
+  h1{font-family:"Fredoka";font-weight:700;font-size:clamp(1.7rem,4.5vw,2.5rem);margin:.1em 0 .2em;text-align:center}
+  h1 b{color:var(--coral)}
+  .sub{color:var(--muted);max-width:52ch;text-align:center;line-height:1.5;margin:0 0 14px;font-size:.95rem}
+
+  #mascot{width:132px;height:135px;margin:4px 0 2px}
+  #personas{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:0 0 4px}
+  .persona{font-family:"Fredoka";font-weight:600;font-size:.8rem;cursor:pointer;color:var(--cream);
+    background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:999px;padding:6px 12px}
+  .persona.on{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+  #say{font-family:"Fredoka";font-weight:600;color:var(--spark);text-align:center;min-height:1.5em;margin:8px 0 2px;max-width:56ch}
+
+  .stepper{display:flex;gap:6px;margin:10px 0 18px}
+  .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
+  .dot.on{background:var(--coral)}
+  .dot.done{background:var(--spark)}
+
+  #panel{width:100%;max-width:760px;background:rgba(255,255,255,.055);
+    border:1.5px solid rgba(255,255,255,.12);border-radius:18px;padding:22px;min-height:220px}
+  .ptitle{font-family:"Fredoka";font-weight:600;font-size:1.05rem;color:var(--spark);margin:0 0 12px}
+  .note{color:var(--muted);font-size:.85rem;line-height:1.5;margin:10px 0 0}
+  .real{color:var(--green);font-size:.8rem;font-weight:700;letter-spacing:.06em}
+
+  .members{display:flex;flex-wrap:wrap;gap:10px}
+  .member{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);
+    border-radius:999px;padding:7px 14px 7px 8px;font-weight:700}
+  .member .av{width:26px;height:26px;border-radius:50%;background:var(--coral);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font-family:"Fredoka";font-size:.8rem}
+  .member.joined{outline:2px solid var(--green)}
+  .linkbox{margin-top:14px;background:rgba(0,0,0,.25);border-radius:10px;padding:10px 12px;
+    font-family:ui-monospace,monospace;font-size:.72rem;color:var(--muted);word-break:break-all}
+
+  .field{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  input,select{font:inherit;color:var(--cream);background:rgba(255,255,255,.07);
+    border:1.5px solid rgba(255,255,255,.16);border-radius:12px;padding:10px 14px;min-width:0}
+  #vibe{flex:2 1 240px} select option{color:var(--ink)}
+
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:6px}
+  .plan{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;cursor:default}
+  .plan h3{font-family:"Fredoka";font-weight:600;font-size:.95rem;margin:0;color:var(--spark)}
+  .plan .tagline{margin:2px 0 6px;color:var(--muted);font-size:.78rem;font-style:italic}
+  .plan .pitch{margin:0 0 8px;font-size:.84rem;line-height:1.4}
+  .plan .stop{display:flex;gap:8px;font-size:.8rem;line-height:1.5}
+  .plan .stop time{color:var(--coral);font-family:"Fredoka";flex:0 0 3em}
+  .plan .votes{margin-top:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+  .plan .votes i{display:block;height:100%;width:0;background:var(--coral);transition:width .5s}
+  .plan .vn{font-size:.75rem;color:var(--muted);margin-top:4px}
+
+  .voterow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+  .voter{display:flex;align-items:center;gap:6px}
+  .voter .who{font-weight:700;font-size:.85rem;width:3.2em}
+  .voter button{font-family:"Fredoka";font-size:.78rem;border:1.5px solid rgba(255,255,255,.2);
+    background:transparent;color:var(--cream);border-radius:999px;padding:5px 10px;cursor:pointer}
+  .voter button.cast{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+  .voter button:disabled{opacity:.45;cursor:default}
+
+  #wheelwrap{display:none;flex-direction:column;align-items:center;margin-top:8px}
+  #wheel{width:230px;height:230px;transition:transform 3.4s cubic-bezier(.12,.8,.08,1)}
+  .pointer{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;
+    border-top:16px solid var(--spark);margin-bottom:-4px;z-index:2}
+  .seed{margin-top:12px;font-family:ui-monospace,monospace;font-size:.7rem;color:var(--muted);word-break:break-all;text-align:center}
+
+  table{border-collapse:collapse;width:100%;margin-top:6px}
+  th,td{padding:8px 10px;text-align:left;font-size:.86rem;border-bottom:1px solid rgba(255,255,255,.1)}
+  th{color:var(--muted);font-weight:700;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
+  td b{color:var(--spark)}
+  .owed{color:var(--green);font-weight:700}
+
+  .actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  button.cta{font-family:"Fredoka";font-weight:600;font-size:.95rem;border:none;border-radius:12px;cursor:pointer;
+    padding:10px 20px;color:#3a1c00;background:linear-gradient(180deg,var(--flame-1),var(--flame-2))}
+  button.cta:disabled{filter:grayscale(.6);opacity:.6;cursor:default}
+  button.ghost{font-family:"Fredoka";font-weight:600;font-size:.9rem;cursor:pointer;color:var(--cream);
+    background:transparent;border:1.5px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 18px}
+  a.back{color:var(--muted);font-size:.82rem;margin-top:26px}
+</style>
+</head>
+<body>
+  <div id="mascot" aria-label="FunTog mascot"></div>
+  <p class="eyebrow">Demo Night · every click runs the real engine</p>
+  <h1>One night, start to finish, <b>in character</b></h1>
+  <p class="sub">Crew joins by a signed link · the spark becomes three grounded plans · the crew votes ·
+  ties go to a provably-fair wheel · and the Ledger keeps next time fair.</p>
+  <div id="personas" role="group" aria-label="Choose your FunTog"></div>
+  <p id="say"></p>
+  <div class="stepper" id="stepper"></div>
+  <section id="panel" aria-live="polite"></section>
+  <a class="back" href="./index.html">← back to the planner</a>
+  <script type="module" src="./assets/night.js"></script>
+</body>
+</html>

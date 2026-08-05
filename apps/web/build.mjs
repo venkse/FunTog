@@ -12,17 +12,24 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(join(dist, "assets"), { recursive: true });
 
 await build({
-  entryPoints: [join(root, "src/main.ts")],
+  entryPoints: [join(root, "src/main.ts"), join(root, "src/night.ts")],
   bundle: true,
   format: "esm",
   minify: true,
   sourcemap: true,
   // down-level modern syntax (?., ??, class fields) for older mobile browsers
   target: ["es2019", "safari13"],
-  outfile: join(dist, "assets/main.js"),
+  outdir: join(dist, "assets"),
+  entryNames: "[name]",
+  // browser stand-ins for the node built-ins the services use; hash-identical
+  // to node (see tests/crypto-parity.test.ts), so wheel seeds + signed tokens
+  // mean the same thing client-side as server-side
+  alias: { "node:crypto": join(root, "src/crypto-shim.ts") },
+  inject: [join(root, "src/buffer-shim.ts")],
 });
 
 await cp(join(root, "index.html"), join(dist, "index.html"));
+await cp(join(root, "night.html"), join(dist, "night.html"));
 await cp(join(root, "../../services/character-engine/assets"), join(dist, "demo"), { recursive: true });
 
 // build stamp: the post-deploy checkout polls this to know the CDN serves THIS build
