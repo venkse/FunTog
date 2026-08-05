@@ -45,7 +45,7 @@ let candidates: PlanCandidate[] = [];
 let voiceByPlan = new Map<string, { name: string; tagline: string; pitch: string }>();
 let votes = new Map<string, string>(); // memberId -> planId
 let step = 0;
-const STEPS = 6;
+const STEPS = 7;
 
 function speak(line: string, mood?: MascotMood): void {
   say.textContent = line;
@@ -191,7 +191,7 @@ async function castVote(memberId: string, planId: string): Promise<void> {
   const v: Vote = { sessionId, memberId, planId, clientSeq: 1 };
   await orchestrator.castVote(v);
   const s = await orchestrator.getState(sessionId);
-  for (const card of panel.querySelectorAll<HTMLElement>(".plan")) {
+  for (const card of Array.from(panel.querySelectorAll<HTMLElement>(".plan"))) {
     const n = s.tally[card.dataset.plan!] ?? 0;
     (card.querySelector(".votes i") as HTMLElement).style.width = (n / MEMBERS.length) * 100 + "%";
     card.querySelector(".vn")!.textContent = `${n} vote${n === 1 ? "" : "s"}`;
@@ -276,9 +276,12 @@ async function step5(): Promise<void> {
       actions(["Fast-forward one week →", () => void step6()]),
     );
   } else {
-    const winner = voiceByPlan.get((s.verdict as { planId?: string })?.planId ?? "");
+    const v = s.verdict as { planId?: string; fairnessFor?: string };
+    const winner = voiceByPlan.get(v?.planId ?? "");
     const t = document.createElement("p"); t.className = "ptitle";
-    t.textContent = `Clear winner: ${winner?.name ?? "the crew's pick"}.`;
+    t.textContent = v?.fairnessFor
+      ? `No spin needed — the Ledger says it's ${MEMBERS.find((m) => m.id === v.fairnessFor)?.name ?? "someone"}'s turn: ${winner?.name ?? "their pick"} wins.`
+      : `Clear winner: ${winner?.name ?? "the crew's pick"}.`;
     panel.append(t,
       real("decisive verdict from the <code>orchestrator</code>; the outvoted friend just became <b>owed</b> in the Ledger"),
       actions(["Fast-forward one week →", () => void step6()]));
@@ -343,8 +346,59 @@ async function step6(): Promise<void> {
       Object.entries(done2.tally).map(([pid, n]) => [nameOf.get(pid) ?? pid, n]));
     const med = await character.mediate(crewId, namedTally, led);
     await sleep(600);
-    speak(med.read, med.mood ?? "smug");
+    speak(med.read ?? "Noted. I keep score so nobody has to.", med.mood ?? "smug");
   } catch { speak("Dev gave way tonight. Next close call leans Dev's way. That's the deal.", "smug"); }
+
+  panel.append(actions(["One more week: payback time →", () => void step7()]));
+}
+
+/* ---------------- step 7: the payoff — the Ledger settles a tie ---------------- */
+async function step7(): Promise<void> {
+  step = 7; drawStepper();
+  panel.replaceChildren();
+  const t = document.createElement("p"); t.className = "ptitle";
+  t.textContent = "Night three: it's a tie again — but this time the Ledger has something to say";
+  panel.append(t);
+  speak("Two on two. Last time this meant the Wheel. Not tonight…", "plotting");
+
+  // night 3 for real: a 2–2 tie where the owed friend's pick is among the contenders
+  const n3 = await orchestrator.openSession(crewId, {
+    vibe: "big loud comeback night", area: "Soho", groundingMode: "grounded", crewConstraints: {},
+  });
+  const s3 = await orchestrator.getState(n3.sessionId);
+  const [A, B] = s3.candidates;
+  const names3 = new Map((s3.voice?.plans ?? []).map((v) => [v.planId, v.name]));
+  for (const [m, plan] of [["m_1", A], ["m_2", A], ["m_3", B], ["m_4", B]] as const) {
+    await orchestrator.castVote({ sessionId: n3.sessionId, memberId: m, planId: plan.id, clientSeq: 1 });
+  }
+  await orchestrator.converge(n3.sessionId);
+  const done3 = await orchestrator.getState(n3.sessionId);
+  const v3 = done3.verdict as { type: string; planId?: string; fairnessFor?: string };
+
+  await sleep(900);
+  if (v3?.type === "winner" && v3.fairnessFor) {
+    const who = MEMBERS.find((m) => m.id === v3.fairnessFor)?.name ?? v3.fairnessFor;
+    const plan = names3.get(v3.planId ?? "") ?? "their pick";
+    const big = document.createElement("p"); big.className = "ptitle fair";
+    big.textContent = `⚖️ ${who} gave way last week — so tonight the tie goes to ${who}: ${plan} wins. No spin needed.`;
+    panel.append(big,
+      real("tie → the <code>verdict engine</code> consults the Ledger FIRST; the Wheel only spins when fairness has nothing to say. The Wheel itself is never weighted."));
+    speak(`${who}, you're up. I keep score so nobody has to.`, "cheer");
+  } else {
+    panel.append(real("unexpected: fairness signal not present — the verdict fell back to " + (v3?.type ?? "?")));
+  }
+
+  const led = await memory.getLedgerSnapshot(crewId);
+  const table = document.createElement("table");
+  table.innerHTML = "<tr><th>friend</th><th>got their pick</th><th>overruled</th><th>streak</th></tr>" +
+    led.members.map((m) => {
+      const name = MEMBERS.find((x) => x.id === m.memberId)?.name ?? m.memberId;
+      const owed = m.streak > 0;
+      return `<tr><td><b>${name}</b>${owed ? ' <span class="owed">← owed one</span>' : ""}</td>` +
+        `<td>${m.got}</td><td>${m.overruled}</td><td>${m.streak}</td></tr>`;
+    }).join("");
+  panel.append(table,
+    real("and the Ledger keeps balancing: the friends who gave way tonight are owed next — forever, automatically"));
 
   panel.append(actions(
     ["Finish the demo 🎉", () => {
