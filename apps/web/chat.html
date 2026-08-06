@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>FunTog · group chat</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --plum:#1E1430; --plum-2:#2A1C44; --plum-3:#241738; --coral:#FF6F61; --coral-dark:#E8533F;
+    --flame-1:#FFD66B; --flame-2:#FF8A3D; --spark:#FFE08A;
+    --cream:#F6ECD9; --muted:#B9A7C9; --ink:#23163B; --line:rgba(255,255,255,.10);
+    --mine:#5B3A7E; --theirs:#2F2148; --tick:#8FD3FF;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--cream); font-family:"Nunito",system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, #34225A 0%, var(--plum) 55%, #160E26 100%);
+    overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  input,textarea,select{font:inherit;color:var(--cream);background:rgba(255,255,255,.07);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+  input::placeholder{color:var(--muted)}
+  :focus-visible{outline:3px solid var(--spark);outline-offset:2px}
+
+  #app{display:grid;grid-template-columns:minmax(280px,340px) 1fr;grid-template-rows:minmax(0,100dvh);height:100dvh}
+  .sidebar{display:flex;flex-direction:column;border-right:1px solid var(--line);background:rgba(0,0,0,.18);min-width:0;min-height:0}
+  .side-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .side-head h1{font-family:Fredoka;font-size:1.15rem;margin:0;flex:1;white-space:nowrap}
+  .side-head h1 b{color:var(--coral)}
+  .icon-btn{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:1.1rem;background:rgba(255,255,255,.07)}
+  .icon-btn:hover{background:rgba(255,255,255,.16)}
+  .me{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .me select{flex:1;padding:7px 10px;border-radius:10px}
+  .me select option{color:var(--ink)}
+  .search{padding:10px 16px}
+  .search input{width:100%;border-radius:999px;padding:8px 14px}
+
+  .chats{list-style:none;margin:0;padding:0 8px 8px;overflow-y:auto;flex:1}
+  .chat{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 10px;border-radius:14px}
+  .chat:hover{background:rgba(255,255,255,.06)}
+  .chat[aria-current="true"]{background:rgba(255,111,97,.18)}
+  .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;flex:0 0 auto;
+    background:linear-gradient(160deg,rgba(255,214,107,.35),rgba(255,111,97,.35));border:1px solid var(--line)}
+  .chat-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+  .chat-top{display:flex;gap:8px;align-items:baseline;width:100%}
+  .chat-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .chat-time{font-size:.72rem;color:var(--muted);flex:0 0 auto}
+  .chat-preview{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{background:var(--coral);color:#2b0d08;font-weight:700;font-size:.72rem;border-radius:999px;padding:1px 8px;flex:0 0 auto}
+  .mode-note{padding:10px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:.75rem;line-height:1.45}
+
+  .thread{display:flex;flex-direction:column;min-width:0;min-height:0;background:
+    linear-gradient(rgba(22,14,38,.55),rgba(22,14,38,.55)),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 12px,transparent 12px 24px)}
+  .thread-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.22)}
+  .thread-head .avatar{width:40px;height:40px;font-size:1.15rem}
+  .thread-title{min-width:0;flex:1}
+  .thread-title strong{font-family:Fredoka;font-size:1.05rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread-sub{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread-sub.typing{color:var(--flame-1)}
+  .back{display:none}
+
+  .messages{flex:1;overflow-y:auto;padding:18px 18px 8px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+  .day{align-self:center;background:rgba(0,0,0,.35);color:var(--muted);font-size:.72rem;padding:3px 12px;border-radius:999px;margin:10px 0 4px}
+  .system{align-self:center;background:rgba(255,255,255,.06);color:var(--muted);font-size:.78rem;padding:5px 14px;border-radius:999px;text-align:center;max-width:80%}
+
+  .row{display:flex;gap:8px;max-width:min(680px,78%)}
+  .row.mine{align-self:flex-end;flex-direction:row-reverse}
+  .row:not(.mine){align-self:flex-start}
+  .bubble{position:relative;background:var(--theirs);border-radius:16px 16px 16px 4px;padding:8px 12px 6px;min-width:96px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .mine .bubble{background:var(--mine);border-radius:16px 16px 4px 16px}
+  .row.grouped{margin-top:-4px}
+  .sender{font-size:.78rem;font-weight:700;margin-bottom:2px}
+  .text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+  .text a{color:var(--flame-1)}
+  .deleted{font-style:italic;color:var(--muted)}
+  .meta{display:flex;gap:5px;align-items:center;justify-content:flex-end;font-size:.68rem;color:var(--muted);margin-top:3px}
+  .ticks{letter-spacing:-2px}
+  .ticks.read{color:var(--tick)}
+  .quote{border-left:3px solid var(--flame-2);background:rgba(0,0,0,.22);border-radius:8px;padding:5px 9px;margin-bottom:6px;font-size:.82rem;color:var(--muted);cursor:pointer}
+  .quote b{display:block;color:var(--flame-1);font-size:.75rem}
+
+  .attachments{display:flex;flex-direction:column;gap:6px;margin:2px 0 4px}
+  .att-image{max-width:100%;border-radius:12px;display:block;cursor:zoom-in}
+  .att-video{max-width:100%;border-radius:12px;display:block}
+  .att-audio{width:260px;max-width:100%}
+  .card{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:9px 11px;text-decoration:none;color:inherit}
+  .card:hover{background:rgba(0,0,0,.35)}
+  .card .glyph{font-size:1.4rem}
+  .card .card-main{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .card .card-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .card-sub{color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .poll{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:240px}
+  .poll h4{margin:0 0 8px;font-family:Fredoka;font-size:.95rem}
+  .opt{position:relative;width:100%;text-align:left;border-radius:9px;padding:7px 10px;margin-bottom:5px;background:rgba(255,255,255,.06);overflow:hidden}
+  .opt:hover{background:rgba(255,255,255,.12)}
+  .opt .fill{position:absolute;inset:0 auto 0 0;background:rgba(255,111,97,.28);transition:width .25s}
+  .opt .label{position:relative;display:flex;justify-content:space-between;gap:10px;font-size:.86rem}
+  .opt.voted{box-shadow:inset 0 0 0 1.5px var(--coral)}
+  .poll-foot{color:var(--muted);font-size:.72rem}
+
+  .plan{background:linear-gradient(160deg,rgba(255,214,107,.16),rgba(255,111,97,.14));border:1px solid rgba(255,214,107,.35);border-radius:14px;padding:11px 13px;min-width:250px}
+  .plan h4{margin:0 0 8px;font-family:Fredoka;font-size:.95rem;color:var(--flame-1)}
+  .stop{display:flex;gap:10px;font-size:.86rem;padding:3px 0}
+  .stop time{color:var(--flame-1);font-variant-numeric:tabular-nums;flex:0 0 auto;font-weight:700}
+  .stop span{color:var(--muted)}
+
+  .reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .reaction{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.78rem}
+  .reaction.mine-r{border-color:var(--coral)}
+  .tools{display:flex;gap:2px;align-self:flex-end;opacity:0;transition:opacity .12s}
+  .row:hover .tools,.row:focus-within .tools{opacity:1}
+  .tool{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:.85rem;background:rgba(255,255,255,.07)}
+  .tool:hover{background:rgba(255,255,255,.18)}
+  .picker{position:absolute;bottom:100%;right:0;display:flex;gap:2px;background:var(--plum-2);border:1px solid var(--line);border-radius:999px;padding:4px 6px;z-index:5;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+  .picker button{font-size:1.05rem;padding:2px 3px}
+
+  .tray{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
+  .chip{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:.82rem}
+  .chip button{width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.3)}
+  .reply-bar{display:flex;gap:10px;align-items:center;margin:0 16px 8px;padding:8px 12px;border-left:3px solid var(--flame-2);background:rgba(0,0,0,.28);border-radius:10px;font-size:.85rem;color:var(--muted)}
+  .reply-bar b{color:var(--flame-1)}
+  .reply-bar button{margin-left:auto}
+
+  .composer{display:flex;gap:8px;align-items:flex-end;padding:10px 16px 14px;border-top:1px solid var(--line);background:rgba(0,0,0,.22)}
+  .composer textarea{flex:1;resize:none;max-height:140px;border-radius:18px;line-height:1.4}
+  .send{width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,var(--flame-1),var(--flame-2));color:#3a1c00;font-size:1.2rem;display:grid;place-items:center;flex:0 0 auto}
+  .send:disabled{opacity:.45;cursor:not-allowed}
+  .attach-wrap{position:relative}
+  .attach-menu{position:absolute;bottom:56px;left:0;background:var(--plum-2);border:1px solid var(--line);border-radius:14px;padding:6px;display:none;min-width:190px;z-index:6;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+  .attach-menu.open{display:block}
+  .attach-menu button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 11px;border-radius:10px;text-align:left}
+  .attach-menu button:hover{background:rgba(255,255,255,.10)}
+
+  .empty{margin:auto;text-align:center;color:var(--muted);max-width:34ch;line-height:1.6}
+  .empty h2{font-family:Fredoka;color:var(--cream)}
+  dialog{border:1px solid var(--line);border-radius:18px;background:var(--plum-2);color:var(--cream);padding:0;max-width:min(94vw,440px);width:100%}
+  dialog::backdrop{background:rgba(10,6,20,.66)}
+  .dlg-head{padding:16px 18px 0;font-family:Fredoka;font-size:1.1rem}
+  dialog form{padding:14px 18px 18px;display:flex;flex-direction:column;gap:10px}
+  dialog label{font-size:.82rem;color:var(--muted)}
+  .dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .btn{border-radius:12px;padding:9px 16px;background:rgba(255,255,255,.09);font-family:Fredoka}
+  .btn.primary{background:linear-gradient(180deg,var(--flame-1),var(--flame-2));color:#3a1c00}
+  #lightbox{max-width:96vw;background:transparent;border:none}
+  #lightbox img{max-width:96vw;max-height:88vh;border-radius:12px;display:block}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--plum-2);border:1px solid var(--line);
+    border-radius:999px;padding:9px 18px;font-size:.86rem;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:20}
+
+  @media (max-width:820px){
+    #app{grid-template-columns:1fr}
+    .sidebar{display:none}
+    body.show-list .sidebar{display:flex}
+    body.show-list .thread{display:none}
+    .back{display:grid}
+    .row{max-width:88%}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="side-head">
+      <span class="avatar" aria-hidden="true">💬</span>
+      <h1>Fun<b>Tog</b> chat</h1>
+      <button class="icon-btn" id="newGroupBtn" title="New group" aria-label="New group">＋</button>
+    </div>
+    <div class="me">
+      <label for="meSelect" class="sr-only" style="color:var(--muted);font-size:.8rem">You</label>
+      <select id="meSelect" aria-label="Who you are"></select>
+      <button class="icon-btn" id="addIdentity" title="New identity" aria-label="New identity">👤</button>
+    </div>
+    <div class="search"><input id="searchInput" type="search" placeholder="Search chats" /></div>
+    <ul class="chats" id="chatList"></ul>
+    <div class="mode-note" id="modeNote">connecting…</div>
+  </aside>
+
+  <main class="thread" id="thread">
+    <div class="empty" id="emptyState">
+      <h2>Pick a chat</h2>
+      <p>Or start a new group — invite the crew by link, share photos, files, locations, polls and the night's plan.</p>
+    </div>
+  </main>
+</div>
+
+<dialog id="groupDialog">
+  <div class="dlg-head">New group</div>
+  <form method="dialog" id="groupForm">
+    <label for="gName">Group name</label>
+    <input id="gName" name="name" placeholder="Friday Crew" required maxlength="60" />
+    <label for="gEmoji">Emoji</label>
+    <input id="gEmoji" name="emoji" placeholder="🔥" maxlength="4" />
+    <label for="gMembers">Members (comma separated names)</label>
+    <input id="gMembers" name="members" placeholder="Bo, Cy, Dee" />
+    <div class="dlg-actions">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="create">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pollDialog">
+  <div class="dlg-head">New poll</div>
+  <form method="dialog" id="pollForm">
+    <label for="pQuestion">Question</label>
+    <input id="pQuestion" placeholder="Where are we eating?" required maxlength="120" />
+    <label for="pOptions">Options (one per line)</label>
+    <textarea id="pOptions" rows="4" placeholder="Tapas&#10;Ramen&#10;Whatever's closest"></textarea>
+    <label><input type="checkbox" id="pMulti" /> allow multiple answers</label>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="create">Add poll</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="lightbox"><img alt="" id="lightboxImg" /></dialog>
+<input type="file" id="filePicker" hidden />
+
+<script type="module">
+// ─────────────────────────────────────────────────────────────────────────────
+// FunTog group chat. The UI is a pure function of (groups, history, cursors);
+// everything durable comes from the messaging service, over HTTP when a server
+// is there and in-tab when it isn't (the static Pages demo bundles the service).
+// ─────────────────────────────────────────────────────────────────────────────
+const $ = (sel, root = document) => root.querySelector(sel);
+const h = (tag, props = {}, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.includes("-")) node.setAttribute(key, value);   // aria-*/data-* are attributes, not properties
+    else node[key] = value;
+  }
+  for (const kid of kids.flat()) if (kid != null) node.append(kid);   // append, never replace: textContent survives
+  return node;
+};
+/** replaceChildren stringifies null, so conditional children are filtered here, in one place. */
+const fill = (node, ...kids) => { node.replaceChildren(...kids.flat().filter((kid) => kid != null)); return node; };
+const DEMO_PEOPLE = [
+  { memberId: "ana", displayName: "Ana", avatarEmoji: "🦊" },
+  { memberId: "bo", displayName: "Bo", avatarEmoji: "🐻" },
+  { memberId: "cy", displayName: "Cy", avatarEmoji: "🐙" },
+];
+const REACTIONS = ["👍", "❤️", "😂", "🔥", "🎉", "👀"];
+const KIND_GLYPH = { image: "📷", video: "🎬", audio: "🎙", file: "📄", link: "🔗", location: "📍", poll: "📊", plan: "🗺" };
+
+// ── backends ────────────────────────────────────────────────────────────────
+function httpBackend() {
+  const json = async (path, init) => {
+    const res = await fetch(path, init);
+    const body = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) throw new Error(body?.error ?? `${res.status} ${res.statusText}`);
+    return body;
+  };
+  const post = (path, body) => json(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  return {
+    mode: "server",
+    listGroups: (memberId) => json(`/api/chat/groups?memberId=${encodeURIComponent(memberId)}`).then((r) => r.groups),
+    history: (gid, q = {}) => json(`/api/chat/groups/${gid}/messages?${new URLSearchParams(clean(q))}`),
+    cursors: (gid) => json(`/api/chat/groups/${gid}/cursors`),
+    send: (input) => post(`/api/chat/groups/${input.groupId}/messages`, input),
+    markRead: (gid, memberId, lastReadSeq) => post(`/api/chat/groups/${gid}/read`, { memberId, lastReadSeq }),
+    setTyping: (gid, memberId) => post(`/api/chat/groups/${gid}/typing`, { memberId }),
+    react: (mid, memberId, emoji) => post(`/api/chat/messages/${mid}/reactions`, { memberId, emoji }),
+    vote: (mid, memberId, optionIds) => post(`/api/chat/messages/${mid}/votes`, { memberId, optionIds }),
+    edit: (mid, actorId, text) => json(`/api/chat/messages/${mid}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ actorId, text }) }),
+    remove: (mid, actorId) => json(`/api/chat/messages/${mid}?actorId=${encodeURIComponent(actorId)}`, { method: "DELETE" }),
+    createGroup: (input) => post("/api/chat/groups", input),
+    addMembers: (gid, actorId, members) => post(`/api/chat/groups/${gid}/members`, { actorId, members }),
+    invite: (gid, actorId) => post(`/api/chat/groups/${gid}/invite`, { actorId }),
+    join: (token, member) => post("/api/chat/join", { token, member }),
+    async upload(file) {
+      const dims = await imageSize(file);
+      return json("/api/chat/blobs", {
+        method: "POST",
+        headers: clean({ "content-type": file.type || "application/octet-stream", "x-file-name": asciiName(file.name), ...(dims ? { "x-width": dims.width, "x-height": dims.height } : {}) }),
+        body: file,
+      });
+    },
+    blobUrl: (ref) => `/api/chat/blobs/${ref.blobId}`,
+    subscribe(memberId, handler) {
+      const source = new EventSource(`/api/chat/stream?memberId=${encodeURIComponent(memberId)}`);
+      for (const type of ["message", "message_updated", "receipt", "typing", "group_updated"]) {
+        source.addEventListener(type, (e) => handler(JSON.parse(e.data)));
+      }
+      return () => source.close();
+    },
+  };
+}
+
+function localBackend(messaging) {
+  const urls = new Map();
+  return {
+    mode: "local",
+    listGroups: (memberId) => messaging.listGroups(memberId),
+    history: async (gid, q = {}) => ({ messages: await messaging.history(gid, q), typing: messaging.typingIn(gid) }),
+    cursors: async (gid) => ({ cursors: await messaging.getCursors(gid), delivered: messaging.deliveryCursors(gid) }),
+    send: (input) => messaging.send(input),
+    markRead: (gid, memberId, seq) => messaging.markRead(gid, memberId, seq),
+    setTyping: (gid, memberId) => messaging.setTyping(gid, memberId),
+    react: (mid, memberId, emoji) => messaging.react(mid, memberId, emoji),
+    vote: (mid, memberId, optionIds) => messaging.votePoll(mid, memberId, optionIds),
+    edit: (mid, actorId, text) => messaging.editMessage(mid, actorId, text),
+    remove: (mid, actorId) => messaging.deleteMessage(mid, actorId),
+    createGroup: (input) => messaging.createGroup(input),
+    addMembers: (gid, actorId, members) => messaging.addMembers(gid, actorId, members),
+    invite: (gid, actorId) => messaging.createInvite(gid, actorId),
+    join: (token, member) => messaging.joinByInvite(token, member),
+    async upload(file) {
+      const dims = await imageSize(file);
+      return messaging.putBlob({
+        mime: file.type || "application/octet-stream",
+        data: new Uint8Array(await file.arrayBuffer()),
+        fileName: file.name, width: dims?.width, height: dims?.height,
+      });
+    },
+    blobUrl(ref) {
+      if (!urls.has(ref.blobId)) {
+        const blob = messaging.getBlob(ref.blobId);
+        // getBlob is async in the contract; resolve lazily and patch the element via the cache
+        urls.set(ref.blobId, Promise.resolve(blob).then((b) => (b ? URL.createObjectURL(new Blob([b.data], { type: b.ref.mime })) : "")));
+      }
+      return urls.get(ref.blobId);
+    },
+    subscribe: (memberId, handler) => messaging.subscribe(memberId, handler),
+  };
+}
+
+// ── state ───────────────────────────────────────────────────────────────────
+const state = {
+  api: null,
+  me: loadMe(),
+  people: loadPeople(),
+  groups: [],
+  activeId: null,
+  messages: [],
+  cursors: { cursors: [], delivered: [] },
+  typing: new Map(),     // memberId → until (epoch ms)
+  pending: [],           // attachments staged in the composer
+  replyTo: null,
+  filter: "",
+  unsubscribe: null,
+};
+
+function loadMe() {
+  try { return JSON.parse(localStorage.getItem("funtog.chat.me")) ?? DEMO_PEOPLE[0]; }
+  catch { return DEMO_PEOPLE[0]; }
+}
+function loadPeople() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("funtog.chat.people")) ?? [];
+    const all = [...DEMO_PEOPLE, ...saved];
+    return all.filter((p, i) => all.findIndex((x) => x.memberId === p.memberId) === i);
+  } catch { return [...DEMO_PEOPLE]; }
+}
+function savePeople() { localStorage.setItem("funtog.chat.people", JSON.stringify(state.people.filter((p) => !DEMO_PEOPLE.some((d) => d.memberId === p.memberId)))); }
+function setMe(person) {
+  state.me = person;
+  localStorage.setItem("funtog.chat.me", JSON.stringify(person));
+}
+
+// ── boot ────────────────────────────────────────────────────────────────────
+(async function boot() {
+  state.api = await detectBackend();
+  $("#modeNote").textContent = state.api.mode === "server"
+    ? "Live: connected to the FunTog server. Open this page on another device — or in another tab as a different person — and watch the ticks turn blue."
+    : "Demo mode: no server here, so the messaging service is running inside this tab. Switch identity above to play the other side of the conversation.";
+
+  renderIdentity();
+  await consumeInviteLink();
+  await refreshGroups({ selectFirst: true });
+  listen();
+  wireChrome();
+})();
+
+async function detectBackend() {
+  try {
+    const res = await fetch("/api/chat/health", { cache: "no-store" });
+    if (res.ok) return httpBackend();
+  } catch { /* no server: fall through to the in-tab service */ }
+  const mod = await import("./assets/chat-local.js");
+  const { messaging } = await mod.ready;
+  return localBackend(messaging);
+}
+
+async function consumeInviteLink() {
+  const token = new URLSearchParams(location.search).get("join");
+  if (!token) return;
+  try {
+    const group = await state.api.join(token, state.me);
+    state.activeId = group.groupId;
+    toast(`Joined ${group.name}`);
+  } catch (err) { toast(err.message); }
+  history.replaceState(null, "", location.pathname);
+}
+
+function listen() {
+  state.unsubscribe?.();
+  state.unsubscribe = state.api.subscribe(state.me.memberId, onEvent);
+}
+
+async function onEvent(event) {
+  if (event.type === "typing") {
+    if (event.groupId === state.activeId) {
+      state.typing.set(event.memberId, event.until);
+      renderThreadHead();
+      setTimeout(renderThreadHead, Math.max(0, event.until - Date.now()) + 60);
+    }
+    return;
+  }
+  if (event.type === "message" || event.type === "message_updated") {
+    const msg = event.message;
+    if (msg.groupId === state.activeId) {
+      const at = state.messages.findIndex((m) => m.messageId === msg.messageId);
+      if (at >= 0) state.messages[at] = msg;
+      else state.messages.push(msg);
+      renderMessages();
+      if (msg.senderId !== state.me.memberId) markReadSoon();
+    }
+  }
+  if (event.type === "receipt" && event.cursor.groupId === state.activeId) {
+    await refreshCursors();
+    renderMessages();
+  }
+  await refreshGroups();
+}
+
+// ── data ────────────────────────────────────────────────────────────────────
+async function refreshGroups({ selectFirst = false } = {}) {
+  state.groups = await state.api.listGroups(state.me.memberId);
+  if (selectFirst && !state.activeId && state.groups[0]) state.activeId = state.groups[0].group.groupId;
+  renderSidebar();
+  if (state.activeId && !state.groups.some((s) => s.group.groupId === state.activeId)) {
+    state.activeId = state.groups[0]?.group.groupId ?? null;
+  }
+  if (state.activeId && !state.messages.length) await openGroup(state.activeId);
+  else renderThreadHead();
+}
+
+async function openGroup(groupId) {
+  state.activeId = groupId;
+  state.replyTo = null;
+  state.pending = [];
+  state.typing.clear();
+  document.body.classList.remove("show-list");
+  const [{ messages, typing }] = await Promise.all([state.api.history(groupId, { limit: 60 }), refreshCursors()]);
+  state.messages = messages;
+  for (const id of typing ?? []) state.typing.set(id, Date.now() + 3000);
+  renderSidebar();
+  renderThread();
+  markReadSoon();
+}
+
+async function refreshCursors() {
+  if (!state.activeId) return;
+  state.cursors = await state.api.cursors(state.activeId);
+}
+
+let readTimer = null;
+function markReadSoon() {
+  clearTimeout(readTimer);
+  readTimer = setTimeout(async () => {
+    const head = state.messages.at(-1);
+    if (!head || !state.activeId) return;
+    try {
+      await state.api.markRead(state.activeId, state.me.memberId, head.seq);
+      await Promise.all([refreshCursors(), refreshGroups()]);
+      renderMessages();
+    } catch { /* a failed receipt is cosmetic; the cursor retries on the next render */ }
+  }, 220);
+}
+
+function activeGroup() { return state.groups.find((s) => s.group.groupId === state.activeId)?.group ?? null; }
+function memberOf(group, id) { return group?.members.find((m) => m.memberId === id); }
+function nameOf(group, id) { return id === "system" ? "FunTog" : memberOf(group, id)?.displayName ?? id; }
+
+// ── rendering: sidebar ──────────────────────────────────────────────────────
+function renderIdentity() {
+  const select = $("#meSelect");
+  fill(select, state.people.map((p) =>
+    h("option", { value: p.memberId, textContent: `${p.avatarEmoji ?? "🙂"}  ${p.displayName}`, selected: p.memberId === state.me.memberId })));
+}
+
+function renderSidebar() {
+  const list = $("#chatList");
+  const needle = state.filter.trim().toLowerCase();
+  const visible = state.groups.filter(({ group, lastMessage }) =>
+    !needle || group.name.toLowerCase().includes(needle) || (lastMessage?.text ?? "").toLowerCase().includes(needle));
+
+  fill(list, visible.map((summary) => {
+    const { group, lastMessage, unread } = summary;
+    const preview = h("div", { className: "chat-preview" });
+    if (lastMessage) {
+      const glyph = lastMessage.attachments?.[0]?.kind;
+      if (glyph) preview.append(h("span", { textContent: KIND_GLYPH[glyph] ?? "📎" }));
+      preview.append(h("span", { textContent: previewText(group, lastMessage) }));
+    } else preview.append(h("span", { textContent: "no messages yet" }));
+
+    return h("li", {}, h("button", {
+      className: "chat", onclick: () => openGroup(group.groupId),
+      "aria-current": String(group.groupId === state.activeId),
+    },
+      h("span", { className: "avatar", textContent: group.avatarEmoji ?? "👥" }),
+      h("span", { className: "chat-main" },
+        h("span", { className: "chat-top" },
+          h("span", { className: "chat-name", textContent: group.name }),
+          h("span", { className: "chat-time", textContent: lastMessage ? shortTime(lastMessage.sentAt) : "" })),
+        preview),
+      unread > 0 ? h("span", { className: "badge", textContent: String(unread) }) : null));
+  }));
+
+  if (!visible.length) fill(list, h("li", { className: "mode-note", textContent: needle ? "No chats match." : "No chats yet — hit ＋ to start one." }));
+}
+
+function previewText(group, msg) {
+  if (msg.deletedAt) return "message deleted";
+  if (msg.system) return msg.text ?? "";
+  const who = msg.senderId === state.me.memberId ? "You" : nameOf(group, msg.senderId);
+  const body = msg.text || describeAttachment(msg.attachments?.[0]);
+  return `${who}: ${body}`;
+}
+const describeAttachment = (a) => !a ? "" :
+  a.kind === "image" ? "Photo" : a.kind === "video" ? "Video" : a.kind === "audio" ? "Voice note" :
+  a.kind === "file" ? (a.blob.fileName ?? "File") : a.kind === "link" ? (a.title ?? a.url) :
+  a.kind === "location" ? "Location" : a.kind === "poll" ? `Poll · ${a.question}` : "A plan for the night";
+
+// ── rendering: thread ───────────────────────────────────────────────────────
+function renderThread() {
+  const group = activeGroup();
+  const thread = $("#thread");
+  if (!group) {
+    fill(thread, h("div", { className: "empty" },
+      h("h2", { textContent: "Pick a chat" }),
+      h("p", { textContent: "Or start a new group — invite the crew by link, share photos, files, locations, polls and the night's plan." })));
+    return;
+  }
+
+  fill(thread,
+    h("header", { className: "thread-head" },
+      h("button", { className: "icon-btn back", textContent: "‹", title: "Back to chats", onclick: () => document.body.classList.add("show-list") }),
+      h("span", { className: "avatar", textContent: group.avatarEmoji ?? "👥" }),
+      h("div", { className: "thread-title" },
+        h("strong", { textContent: group.name }),
+        h("div", { className: "thread-sub", id: "threadSub" })),
+      h("button", { className: "icon-btn", textContent: "👥", title: "Add someone", onclick: addMember }),
+      h("button", { className: "icon-btn", textContent: "🔗", title: "Copy invite link", onclick: copyInvite })),
+    h("div", { className: "messages", id: "messages", onscroll: onScroll }),
+    h("div", { className: "tray", id: "tray" }),
+    composer(),
+  );
+  renderThreadHead();
+  renderMessages(true);
+  renderTray();
+}
+
+function renderThreadHead() {
+  const sub = $("#threadSub");
+  const group = activeGroup();
+  if (!sub || !group) return;
+  const now = Date.now();
+  const typists = [...state.typing.entries()].filter(([id, until]) => until > now && id !== state.me.memberId).map(([id]) => nameOf(group, id));
+  sub.classList.toggle("typing", typists.length > 0);
+  sub.textContent = typists.length
+    ? `${typists.join(", ")} ${typists.length > 1 ? "are" : "is"} typing…`
+    : group.members.map((m) => (m.memberId === state.me.memberId ? "You" : m.displayName)).join(", ");
+}
+
+function renderMessages(jump = false) {
+  const box = $("#messages");
+  if (!box) return;
+  const group = activeGroup();
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+
+  const nodes = [];
+  let lastDay = "";
+  let lastSender = "";
+  for (const msg of state.messages) {
+    const day = new Date(msg.sentAt).toDateString();
+    if (day !== lastDay) { nodes.push(h("div", { className: "day", textContent: dayLabel(msg.sentAt) })); lastDay = day; lastSender = ""; }
+    if (msg.system) { nodes.push(h("div", { className: "system", textContent: msg.text ?? "" })); lastSender = ""; continue; }
+    nodes.push(messageRow(group, msg, msg.senderId === lastSender));
+    lastSender = msg.senderId;
+  }
+  fill(box, nodes);
+  if (jump || nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+function messageRow(group, msg, grouped) {
+  const mine = msg.senderId === state.me.memberId;
+  const bubble = h("div", { className: "bubble" });
+
+  if (!mine && !grouped) bubble.append(h("div", { className: "sender", textContent: nameOf(group, msg.senderId), style: `color:${colorFor(msg.senderId)}` }));
+
+  if (msg.replyToId) {
+    const quoted = state.messages.find((m) => m.messageId === msg.replyToId);
+    bubble.append(h("div", { className: "quote", onclick: () => flashMessage(msg.replyToId) },
+      h("b", { textContent: quoted ? nameOf(group, quoted.senderId) : "message" }),
+      h("span", { textContent: quoted ? (quoted.text || describeAttachment(quoted.attachments?.[0])) : "original message" })));
+  }
+
+  if (msg.deletedAt) bubble.append(h("div", { className: "text deleted", textContent: "🚫 this message was deleted" }));
+  else {
+    if (msg.attachments?.length) bubble.append(h("div", { className: "attachments" }, ...msg.attachments.map((a) => renderAttachment(a, msg, group))));
+    if (msg.text) bubble.append(linkify(msg.text));
+  }
+
+  if (Object.keys(msg.reactions ?? {}).length) {
+    bubble.append(h("div", { className: "reactions" }, ...Object.entries(msg.reactions).map(([emoji, who]) =>
+      h("button", {
+        className: `reaction${who.includes(state.me.memberId) ? " mine-r" : ""}`,
+        textContent: `${emoji} ${who.length}`,
+        title: who.map((id) => nameOf(group, id)).join(", "),
+        onclick: () => guard(state.api.react(msg.messageId, state.me.memberId, emoji)),
+      }))));
+  }
+
+  const meta = h("div", { className: "meta" },
+    msg.editedAt ? h("span", { textContent: "edited" }) : null,
+    h("span", { textContent: shortTime(msg.sentAt) }));
+  if (mine) {
+    const state_ = deliveryOf(group, msg);
+    meta.append(h("span", { className: `ticks${state_ === "read" ? " read" : ""}`, textContent: state_ === "sent" ? "✓" : "✓✓", title: state_ }));
+  }
+  bubble.append(meta);
+
+  const tools = h("div", { className: "tools" },
+    h("button", { className: "tool", textContent: "↩", title: "Reply", onclick: () => startReply(msg) }),
+    h("button", { className: "tool", textContent: "＋", title: "React", onclick: (e) => openPicker(e.currentTarget, msg) }),
+    mine && !msg.deletedAt ? h("button", { className: "tool", textContent: "✎", title: "Edit", onclick: () => editMessage(msg) }) : null,
+    mine && !msg.deletedAt ? h("button", { className: "tool", textContent: "🗑", title: "Delete", onclick: () => guard(state.api.remove(msg.messageId, state.me.memberId)) }) : null);
+
+  return h("div", { className: `row${mine ? " mine" : ""}${grouped ? " grouped" : ""}`, id: `msg-${msg.messageId}` }, bubble, tools);
+}
+
+function renderAttachment(att, msg, group) {
+  switch (att.kind) {
+    case "image": {
+      const img = h("img", { className: "att-image", alt: att.caption ?? "shared photo", loading: "lazy", onclick: () => showLightbox(img.src) });
+      setSrc(img, att.blob);
+      return img;
+    }
+    case "video": {
+      const video = h("video", { className: "att-video", controls: true, preload: "metadata" });
+      setSrc(video, att.blob);
+      return video;
+    }
+    case "audio": {
+      const audio = h("audio", { className: "att-audio", controls: true, preload: "metadata" });
+      setSrc(audio, att.blob);
+      return h("div", {}, audio, att.blob.durationMs ? h("div", { className: "poll-foot", textContent: `voice note · ${Math.round(att.blob.durationMs / 1000)}s` }) : null);
+    }
+    case "file": {
+      const card = h("a", { className: "card", download: att.blob.fileName ?? "file", target: "_blank", rel: "noopener" },
+        h("span", { className: "glyph", textContent: "📄" }),
+        h("span", { className: "card-main" },
+          h("span", { className: "card-title", textContent: att.blob.fileName ?? "File" }),
+          h("span", { className: "card-sub", textContent: `${att.blob.mime} · ${formatBytes(att.blob.bytes)}` })));
+      setHref(card, att.blob);
+      return card;
+    }
+    case "link":
+      return h("a", { className: "card", href: att.url, target: "_blank", rel: "noopener noreferrer" },
+        h("span", { className: "glyph", textContent: "🔗" }),
+        h("span", { className: "card-main" },
+          h("span", { className: "card-title", textContent: att.title ?? att.url }),
+          h("span", { className: "card-sub", textContent: att.description ?? att.siteName ?? att.url })));
+    case "location":
+      return h("a", {
+        className: "card", target: "_blank", rel: "noopener noreferrer",
+        href: `https://www.openstreetmap.org/?mlat=${att.lat}&mlon=${att.lon}#map=16/${att.lat}/${att.lon}`,
+      },
+        h("span", { className: "glyph", textContent: "📍" }),
+        h("span", { className: "card-main" },
+          h("span", { className: "card-title", textContent: att.label ?? "Shared location" }),
+          h("span", { className: "card-sub", textContent: `${att.lat.toFixed(4)}, ${att.lon.toFixed(4)} · open map` })));
+    case "poll": {
+      const votes = att.votes ?? {};
+      const total = new Set(Object.values(votes).flat()).size;
+      return h("div", { className: "poll" },
+        h("h4", { textContent: att.question }),
+        ...att.options.map((opt) => {
+          const who = votes[opt.optionId] ?? [];
+          const pct = total ? Math.round((who.length / total) * 100) : 0;
+          return h("button", {
+            className: `opt${who.includes(state.me.memberId) ? " voted" : ""}`,
+            title: who.map((id) => nameOf(group, id)).join(", "),
+            onclick: () => guard(state.api.vote(msg.messageId, state.me.memberId, [opt.optionId])),
+          },
+            h("span", { className: "fill", style: `width:${pct}%` }),
+            h("span", { className: "label" }, h("span", { textContent: opt.text }), h("span", { textContent: who.length ? `${who.length}` : "" })));
+        }),
+        h("div", { className: "poll-foot", textContent: `${total} vote${total === 1 ? "" : "s"}${att.multi ? " · pick as many as you like" : ""}` }));
+    }
+    case "plan":
+      return h("div", { className: "plan" },
+        h("h4", { textContent: `🗺 ${att.plan.arc}` }),
+        ...att.plan.stops.map((stop) => h("div", { className: "stop" },
+          h("time", { textContent: stop.time ?? "" }),
+          h("span", { textContent: stop.venue?.name ?? stop.slot?.venueType ?? "somewhere good" }))));
+    default:
+      return h("div", { className: "card" }, h("span", { className: "card-title", textContent: "Unsupported attachment" }));
+  }
+}
+
+/** Blob URLs differ per backend (a path on the server, an object URL in the tab). */
+function setSrc(node, blob) {
+  // media arrives after layout, so re-pin the scroll if the reader is sitting at the bottom
+  node.addEventListener("loadeddata", keepAtBottom, { once: true });
+  node.addEventListener("load", keepAtBottom, { once: true });
+  Promise.resolve(state.api.blobUrl(blob)).then((url) => { node.src = url; });
+}
+function keepAtBottom() {
+  const box = $("#messages");
+  if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 320) box.scrollTop = box.scrollHeight;
+}
+function setHref(node, blob) { Promise.resolve(state.api.blobUrl(blob)).then((url) => { node.href = url; }); }
+
+/** The tick rule, computed client-side from the group's read + delivered cursors. */
+function deliveryOf(group, msg) {
+  const others = group.members.filter((m) => m.memberId !== msg.senderId).map((m) => m.memberId);
+  if (!others.length) return "sent";
+  const at = (list, key, id) => list.find((c) => c.memberId === id)?.[key] ?? 0;
+  if (others.every((id) => at(state.cursors.cursors ?? [], "lastReadSeq", id) >= msg.seq)) return "read";
+  if (others.every((id) => at(state.cursors.delivered ?? [], "deliveredSeq", id) >= msg.seq)) return "delivered";
+  return "sent";
+}
+
+// ── composer ────────────────────────────────────────────────────────────────
+function composer() {
+  const box = h("textarea", { id: "input", rows: 1, placeholder: "Message", oninput: onTyping, onkeydown: onKey });
+  const menu = h("div", { className: "attach-menu", id: "attachMenu" },
+    menuItem("📷", "Photo or video", () => pickFile("image/*,video/*")),
+    menuItem("🎙", "Audio / voice note", () => pickFile("audio/*")),
+    menuItem("📄", "Document", () => pickFile("")),
+    menuItem("🔗", "Link", attachLink),
+    menuItem("📍", "Location", attachLocation),
+    menuItem("📊", "Poll", attachPoll),
+    menuItem("🗺", "Tonight's plan", attachPlan));
+
+  return h("form", {
+    className: "composer",
+    onsubmit: (e) => { e.preventDefault(); sendMessage(); },
+  },
+    h("div", { className: "attach-wrap" },
+      h("button", { type: "button", className: "icon-btn", textContent: "📎", title: "Attach", onclick: () => menu.classList.toggle("open") }),
+      menu),
+    box,
+    h("button", { type: "submit", className: "send", textContent: "➤", title: "Send" }));
+}
+const menuItem = (glyph, label, onclick) =>
+  h("button", { type: "button", onclick: () => { $("#attachMenu").classList.remove("open"); onclick(); } },
+    h("span", { textContent: glyph }), h("span", { textContent: label }));
+
+function renderTray() {
+  const tray = $("#tray");
+  if (!tray) return;
+  fill(tray,
+    state.replyTo ? h("div", { className: "reply-bar" },
+      h("b", { textContent: `Replying to ${nameOf(activeGroup(), state.replyTo.senderId)}: ` }),
+      h("span", { textContent: (state.replyTo.text || describeAttachment(state.replyTo.attachments?.[0]) || "").slice(0, 60) }),
+      h("button", { className: "icon-btn", textContent: "✕", title: "Cancel reply", onclick: () => { state.replyTo = null; renderTray(); } })) : null,
+    ...state.pending.map((att, i) => h("div", { className: "chip" },
+      h("span", { textContent: `${KIND_GLYPH[att.kind] ?? "📎"} ${describeAttachment(att)}` }),
+      h("button", { title: "Remove", textContent: "✕", onclick: () => { state.pending.splice(i, 1); renderTray(); } }))),
+  );
+}
+
+let typingSentAt = 0;
+function onTyping(e) {
+  const box = e.currentTarget;
+  box.style.height = "auto";
+  box.style.height = `${Math.min(box.scrollHeight, 140)}px`;
+  if (Date.now() - typingSentAt > 2000 && state.activeId) {
+    typingSentAt = Date.now();
+    state.api.setTyping(state.activeId, state.me.memberId).catch(() => {});
+  }
+}
+function onKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+async function sendMessage() {
+  const box = $("#input");
+  const text = box.value.trim();
+  if (!state.activeId || (!text && !state.pending.length)) return;
+
+  const payload = {
+    groupId: state.activeId, senderId: state.me.memberId, text: text || undefined,
+    attachments: state.pending.slice(), replyToId: state.replyTo?.messageId,
+    clientMsgId: `${state.me.memberId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  };
+  box.value = ""; box.style.height = "auto";
+  state.pending = []; state.replyTo = null; renderTray();
+
+  try {
+    const msg = await state.api.send(payload);
+    if (!state.messages.some((m) => m.messageId === msg.messageId)) { state.messages.push(msg); renderMessages(true); }
+    await refreshGroups();
+  } catch (err) {
+    toast(err.message);
+    box.value = payload.text ?? "";     // the retry is safe: same clientMsgId, same message
+  }
+}
+
+async function onScroll(e) {
+  const box = e.currentTarget;
+  if (box.scrollTop > 40 || !state.messages.length) return;
+  const oldest = state.messages[0];
+  if (oldest.seq <= 1) return;
+  const { messages } = await state.api.history(state.activeId, { beforeSeq: oldest.seq, limit: 40 });
+  if (!messages.length) return;
+  const before = box.scrollHeight;
+  state.messages = [...messages, ...state.messages];
+  renderMessages();
+  box.scrollTop = box.scrollHeight - before;   // hold the reader's place
+}
+
+// ── attachment builders ─────────────────────────────────────────────────────
+function pickFile(accept) {
+  const picker = $("#filePicker");
+  picker.accept = accept;
+  picker.value = "";
+  picker.onchange = async () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    try {
+      const blob = await state.api.upload(file);
+      state.pending.push({ kind: kindFor(file.type), blob });
+      renderTray();
+    } catch (err) { toast(err.message); }
+  };
+  picker.click();
+}
+const kindFor = (mime = "") => mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "file";
+
+function attachLink() {
+  const url = prompt("Link to share");
+  if (!url) return;
+  try {
+    const parsed = new URL(url);
+    state.pending.push({ kind: "link", url: parsed.href, title: parsed.hostname + parsed.pathname, siteName: parsed.hostname });
+    renderTray();
+  } catch { toast("That doesn't look like a URL"); }
+}
+
+function attachLocation() {
+  const push = (lat, lon, label) => { state.pending.push({ kind: "location", lat, lon, label }); renderTray(); };
+  if (!navigator.geolocation) return push(51.5246, -0.0757, "Shoreditch High St");
+  toast("Finding you…");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => push(pos.coords.latitude, pos.coords.longitude, "My location"),
+    () => push(51.5246, -0.0757, "Shoreditch High St"),
+    { timeout: 5000 });
+}
+
+function attachPoll() {
+  const dialog = $("#pollDialog");
+  dialog.returnValue = "";
+  dialog.showModal();
+  dialog.onclose = () => {
+    if (dialog.returnValue !== "create") return;
+    const question = $("#pQuestion").value.trim();
+    const options = $("#pOptions").value.split("\n").map((t) => t.trim()).filter(Boolean).map((text, i) => ({ optionId: `o${i + 1}`, text }));
+    if (!question || options.length < 2) return toast("A poll needs a question and at least 2 options");
+    state.pending.push({ kind: "poll", question, options, multi: $("#pMulti").checked });
+    $("#pQuestion").value = ""; $("#pOptions").value = ""; $("#pMulti").checked = false;
+    renderTray();
+  };
+}
+
+/** Ask the real suggestion engine for a plan when a server is there; fall back to a canned one. */
+async function attachPlan() {
+  let plan = null;
+  try {
+    const res = await fetch("/api/plans?vibe=friday%20night&area=shoreditch");
+    if (res.ok) plan = (await res.json()).plans?.[0] ?? null;
+  } catch { /* static demo: no plan API */ }
+  state.pending.push({
+    kind: "plan",
+    plan: plan ?? {
+      id: "p_local", arc: "small plates, then the roof, then one last drink",
+      stops: [
+        { time: "19:30", venue: { venueId: "v1", name: "Tapas Bar", area: "Shoreditch" } },
+        { time: "21:30", venue: { venueId: "v2", name: "The Rooftop", area: "Shoreditch" } },
+      ],
+    },
+  });
+  renderTray();
+}
+
+// ── message actions ─────────────────────────────────────────────────────────
+function startReply(msg) { state.replyTo = msg; renderTray(); $("#input")?.focus(); }
+
+function openPicker(anchor, msg) {
+  document.querySelector(".picker")?.remove();
+  const picker = h("div", { className: "picker" }, ...REACTIONS.map((emoji) =>
+    h("button", { type: "button", textContent: emoji, onclick: () => { picker.remove(); guard(state.api.react(msg.messageId, state.me.memberId, emoji)); } })));
+  anchor.closest(".row").querySelector(".bubble").append(picker);
+  setTimeout(() => document.addEventListener("click", () => picker.remove(), { once: true }), 0);
+}
+
+async function editMessage(msg) {
+  const text = prompt("Edit message", msg.text ?? "");
+  if (text == null || !text.trim()) return;
+  await guard(state.api.edit(msg.messageId, state.me.memberId, text.trim()));
+}
+
+async function addMember() {
+  const name = prompt("Who are you adding? (name)");
+  if (!name?.trim()) return;
+  const member = { memberId: slug(name), displayName: name.trim(), avatarEmoji: "🙂" };
+  await guard(state.api.addMembers(state.activeId, state.me.memberId, [member]));
+  if (!state.people.some((p) => p.memberId === member.memberId)) { state.people.push(member); savePeople(); renderIdentity(); }
+}
+
+async function copyInvite() {
+  try {
+    const { token } = await state.api.invite(state.activeId, state.me.memberId);
+    const link = `${location.origin}${location.pathname}?join=${encodeURIComponent(token)}`;
+    await navigator.clipboard?.writeText(link).catch(() => {});
+    toast("Invite link copied — anyone with it can join");
+  } catch (err) { toast(err.message); }
+}
+
+async function guard(promise) {
+  try {
+    const result = await promise;
+    if (result?.messageId) {
+      const at = state.messages.findIndex((m) => m.messageId === result.messageId);
+      if (at >= 0) state.messages[at] = result;
+      renderMessages();
+    }
+    await refreshGroups();
+    return result;
+  } catch (err) { toast(err.message); }
+}
+
+// ── chrome ──────────────────────────────────────────────────────────────────
+function wireChrome() {
+  $("#searchInput").addEventListener("input", (e) => { state.filter = e.target.value; renderSidebar(); });
+
+  $("#meSelect").addEventListener("change", async (e) => {
+    setMe(state.people.find((p) => p.memberId === e.target.value) ?? DEMO_PEOPLE[0]);
+    state.messages = [];
+    listen();                                   // the live tail follows whoever you are
+    await refreshGroups({ selectFirst: true });
+    if (state.activeId) await openGroup(state.activeId);
+  });
+
+  $("#addIdentity").addEventListener("click", () => {
+    const name = prompt("Your name");
+    if (!name?.trim()) return;
+    const person = { memberId: slug(name), displayName: name.trim(), avatarEmoji: "🙂" };
+    state.people.push(person); savePeople(); setMe(person); renderIdentity();
+    $("#meSelect").dispatchEvent(new Event("change"));
+  });
+
+  $("#newGroupBtn").addEventListener("click", () => {
+    const dialog = $("#groupDialog");
+    dialog.returnValue = "";
+    dialog.showModal();
+    dialog.onclose = async () => {
+      if (dialog.returnValue !== "create") return;
+      const name = $("#gName").value.trim();
+      if (!name) return;
+      const members = $("#gMembers").value.split(",").map((s) => s.trim()).filter(Boolean)
+        .map((displayName) => ({ memberId: slug(displayName), displayName, avatarEmoji: "🙂" }));
+      try {
+        const group = await state.api.createGroup({ name, avatarEmoji: $("#gEmoji").value.trim() || "👥", createdBy: state.me, members });
+        $("#groupForm").reset();
+        await refreshGroups();
+        await openGroup(group.groupId);
+      } catch (err) { toast(err.message); }
+    };
+  });
+
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelector(".attach-menu.open")?.classList.remove("open"); });
+}
+
+function showLightbox(src) {
+  if (!src) return;
+  $("#lightboxImg").src = src;
+  $("#lightbox").showModal();
+  $("#lightbox").onclick = () => $("#lightbox").close();
+}
+
+function flashMessage(messageId) {
+  const node = document.getElementById(`msg-${messageId}`);
+  if (!node) return;
+  node.scrollIntoView({ block: "center", behavior: "smooth" });
+  node.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.9)" }, { filter: "brightness(1)" }], { duration: 700 });
+}
+
+let toastTimer = null;
+function toast(message) {
+  document.querySelector(".toast")?.remove();
+  const node = h("div", { className: "toast", textContent: message, role: "status" });
+  document.body.append(node);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.remove(), 3200);
+}
+
+// ── small helpers ───────────────────────────────────────────────────────────
+const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+const slug = (s) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24) || `m-${Math.random().toString(36).slice(2, 7)}`;
+const asciiName = (name = "") => name.replace(/[^\w.\- ]+/g, "_").slice(0, 80);
+const shortTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function dayLabel(iso) {
+  const date = new Date(iso), today = new Date();
+  const days = Math.round((today.setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
+  return days === 0 ? "Today" : days === 1 ? "Yesterday" : date.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
+}
+const formatBytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+function colorFor(memberId) {
+  let hash = 0;
+  for (const ch of memberId) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${hash} 80% 74%)`;
+}
+/** Text is inserted as text nodes only — links become anchors, everything else stays inert. */
+function linkify(text) {
+  const wrap = h("div", { className: "text" });
+  for (const part of text.split(/(https?:\/\/[^\s]+)/g)) {
+    if (/^https?:\/\//.test(part)) wrap.append(h("a", { href: part, target: "_blank", rel: "noopener noreferrer", textContent: part }));
+    else if (part) wrap.append(document.createTextNode(part));
+  }
+  return wrap;
+}
+async function imageSize(file) {
+  if (!file.type.startsWith("image/") || !window.createImageBitmap) return null;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close?.();
+    return size;
+  } catch { return null; }
+}
+</script>
+</body>
+</html>

@@ -8,8 +8,11 @@ import { join, dirname } from "node:path";
 import { createSuggestion } from "@funtog/suggestion-engine";
 import { createVenue } from "@funtog/venue-knowledge";
 import type { PlanRequest } from "@funtog/contracts";
+import { createChatApi, type ChatApiOptions } from "./chat-api";
 
-const ASSETS_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../../services/character-engine/assets");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ASSETS_DIR = join(HERE, "../../../services/character-engine/assets");
+const WEB_DIR = join(HERE, "../../web");
 const DEMO_PAGES = new Set([
   "character-exploration.html", "funtog-characters.html", "funtog-helper.html", "funtog-mascot.html",
 ]);
@@ -41,12 +44,22 @@ function toPlanRequest(input: Record<string, unknown>): PlanRequest {
   };
 }
 
-export function createFuntogServer(): Server {
+export function createFuntogServer(options: { chat?: ChatApiOptions } = {}): Server {
   const suggestion = createSuggestion({ venue: createVenue() });
+  const chat = createChatApi(options.chat);
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     try {
+      if (await chat.handle(req, res, url)) return;
+
+      // The WhatsApp-style client. One self-contained page; it talks to /api/chat.
+      if (url.pathname === "/chat" || url.pathname === "/chat.html") {
+        const html = await readFile(join(WEB_DIR, "chat.html"), "utf8");
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return res.end(html);
+      }
+
       if (url.pathname === "/healthz") {
         return json(res, 200, {
           ok: true,
@@ -75,9 +88,15 @@ export function createFuntogServer(): Server {
         return res.end(`<!doctype html><meta charset="utf-8"><title>FunTog</title>
 <body style="font-family:system-ui;max-width:40rem;margin:3rem auto;line-height:1.6">
 <h1>FunTog</h1><p>A character-driven group event planner.</p>
+<h2>Chat</h2><p><a href="/chat">Open the group chat</a> — WhatsApp-style threads, rich content, live receipts.</p>
 <h2>API</h2><ul>
 <li><a href="/healthz">GET /healthz</a> — liveness + build info</li>
 <li><a href="/api/plans">GET /api/plans</a> — demo plan generation (params: <code>vibe</code>, <code>area</code>, <code>groundingMode</code>)</li>
+<li><a href="/api/chat/health">GET /api/chat/health</a> — messaging liveness (live connections, stored blobs)</li>
+<li><code>GET /api/chat/groups?memberId=…</code> · <code>POST /api/chat/groups</code> — chat list, create a group</li>
+<li><code>GET|POST /api/chat/groups/:id/messages</code> — history (<code>beforeSeq</code>, <code>afterSeq</code>, <code>limit</code>) and send</li>
+<li><code>POST /api/chat/blobs</code> · <code>GET /api/chat/blobs/:id</code> — rich content in and out</li>
+<li><code>GET /api/chat/stream?memberId=…</code> — the live tail (server-sent events)</li>
 </ul>
 <h2>Character demos</h2><ul>
 ${[...DEMO_PAGES].map((p) => `<li><a href="/demo/${p}">${p}</a></li>`).join("\n")}
@@ -89,6 +108,10 @@ ${[...DEMO_PAGES].map((p) => `<li><a href="/demo/${p}">${p}</a></li>`).join("\n"
       json(res, 500, { error: (err as Error).message });
     }
   });
+
+  // Open SSE streams would otherwise keep the process (and tests) alive past close().
+  server.on("close", () => chat.closeStreams());
+  return server;
 }
 
 // Start listening only when run directly (not when imported by tests).

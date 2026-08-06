@@ -71,3 +71,13 @@ jobs:
           plans=$(curl -fsS "http://127.0.0.1:3000/api/plans?vibe=smoke%20test" | python3 -c "import json,sys; print(len(json.load(sys.stdin)['plans']))")
           echo "plans returned: $plans"
           [ "$plans" -ge 1 ] || { echo "plans API returned no plans"; docker logs funtog; exit 1; }
+          # messaging: create a group, send into it, read it back through the seq log
+          gid=$(curl -fsS -X POST http://127.0.0.1:3000/api/chat/groups -H 'content-type: application/json' \
+            -d '{"name":"smoke","createdBy":{"memberId":"ana","displayName":"Ana"},"members":[{"memberId":"bo","displayName":"Bo"}]}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['groupId'])")
+          curl -fsS -X POST "http://127.0.0.1:3000/api/chat/groups/$gid/messages" -H 'content-type: application/json' \
+            -d '{"senderId":"ana","text":"smoke test"}' > /dev/null
+          count=$(curl -fsS "http://127.0.0.1:3000/api/chat/groups/$gid/messages" | python3 -c "import json,sys; print(len(json.load(sys.stdin)['messages']))")
+          echo "chat messages in the smoke group: $count"
+          [ "$count" -ge 2 ] || { echo "chat history did not come back"; docker logs funtog; exit 1; }
+          curl -fsS http://127.0.0.1:3000/chat | grep -q "FunTog" || { echo "chat client not served"; docker logs funtog; exit 1; }

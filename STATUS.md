@@ -1,6 +1,6 @@
 # FunTog — build status
 
-_Phase 1 (parallel subsystem build) complete: all six subsystems implemented to green against the frozen contracts._
+_Phase 1 (parallel subsystem build) complete: all six subsystems implemented to green against the frozen contracts. Messaging (group chat) added since, as a seventh subsystem built to the same rules._
 
 ## Subsystems — all green
 
@@ -12,8 +12,9 @@ _Phase 1 (parallel subsystem build) complete: all six subsystems implemented to 
 | **Suggestion Engine** | Never ask the model for facts — model emits typed slots; Venue binds; capped feasibility/repair; switchable grounding mode | contract + 8 |
 | **Venue / Knowledge** | Contain the external-data swamp behind `resolveVenues`; cache hard; singleflight; fast-fail coverage gaps | contract + 7 |
 | **Crew + Identity** | Join by link — no install, no account to vote; signed stateless tokens (O(1) verify); idempotent joins | contract + 8 |
+| **Messaging** | The group log is the truth: one per-group monotonic `seq` drives order, unread and ticks; bytes never enter the log (content-addressed blobs) | contract + 25 |
 
-`packages/test-harness` self-test (6 mocks satisfy 6 contracts) + the above = **51 passing, 0 failing**.
+`packages/test-harness` self-test (7 mocks satisfy 7 contracts) + the above = **51 passing, 0 failing** at the end of phase 1 (111 today, see below).
 
 Run it: `npm test` (per subsystem: `npm test -w services/<name>`). Perf: `npm run bench -w services/<name>`.
 
@@ -45,6 +46,29 @@ Revalidated from clean install, then executed in order:
    durability + handoff, NOT concurrency control — single-writer stays a routing invariant.
 
 Suite: 51 → 69 tests, all green.
+
+## Messaging — the group chat (contracts 0.4.0)
+A seventh subsystem, built to the same rules: `services/messaging/` implements `MessagingService`,
+green against a contract test that pins the invariants (seq ordering, idempotent sends, rich content
+by reference, unread from one cursor, a live tail that can be lost without losing a message).
+
+What it does: groups with roles and join-by-link invites; an append-only message log per group;
+rich content — photo, video, voice note, file, link, location, poll, and a **FunTog plan shared
+straight into the thread**; replies, reactions, edits, tombstone deletes; typing indicators; read
+cursors and WhatsApp-style delivery ticks (one tick sent, two delivered, blue read).
+
+Surfaces:
+- **API** — `/api/chat/*` on `apps/server`: REST for everything durable, one SSE stream per member
+  for the live tail, blob upload/download for content (see README for the route list).
+- **Client** — `/chat` (`apps/web/chat.html`): a WhatsApp-style two-pane client. On the static Pages
+  build there is no server, so it bundles and runs the **real messaging service inside the tab**;
+  switch identity to play the other side.
+
+The contract change is recorded in `docs/contract-changes/0.4.0-messaging.md` (purely additive:
+0.3.0 consumers are untouched). Perf: send p50 ~11 µs into a 50-member group with 25 live devices;
+history and chat-list reads stay flat at 20k messages (`npm run bench -w services/messaging`).
+
+Suite: 69 → **111 tests**, all green.
 
 ## Character exploration → integrated
 Six alternative characters (Momo, Pip, Lumi, Boo, Dizzy, Koko) are now first-class

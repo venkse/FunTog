@@ -12,7 +12,7 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(join(dist, "assets"), { recursive: true });
 
 await build({
-  entryPoints: [join(root, "src/main.ts"), join(root, "src/night.ts")],
+  entryPoints: [join(root, "src/main.ts"), join(root, "src/night.ts"), join(root, "src/chat-local.ts")],
   bundle: true,
   format: "esm",
   minify: true,
@@ -30,6 +30,7 @@ await build({
 
 await cp(join(root, "index.html"), join(dist, "index.html"));
 await cp(join(root, "night.html"), join(dist, "night.html"));
+await cp(join(root, "chat.html"), join(dist, "chat.html"));
 await cp(join(root, "../../services/character-engine/assets"), join(dist, "demo"), { recursive: true });
 
 // build stamp: the post-deploy checkout polls this to know the CDN serves THIS build

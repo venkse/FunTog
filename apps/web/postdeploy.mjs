@@ -37,6 +37,8 @@ if (EXPECT_COMMIT) {
 const pages = [
   ["/", "text/html"],
   ["/assets/main.js", "javascript"],
+  ["/chat.html", "text/html"],
+  ["/assets/chat-local.js", "javascript"],
   ["/version.json", "json"],
   ["/demo/funtog-mascot.html", "text/html"],
   ["/demo/funtog-characters.html", "text/html"],
@@ -86,6 +88,30 @@ try {
 
   // a page reload after submit means JS never attached (the classic silent failure)
   page.url().startsWith(`${BASE}/?`) ? fail("form handled by JS", "page navigated — submit handler not attached") : ok("form handled by JS");
+
+  // -- the group chat, driven end to end on the static build (service runs in the tab) --
+  const chat = await browser.newPage();
+  const chatErrors = [];
+  chat.on("pageerror", (e) => chatErrors.push(e.message));
+  await chat.goto(`${BASE}/chat.html`, { waitUntil: "load", timeout: 30_000 });
+  try {
+    await chat.waitForSelector(".chat", { timeout: 15_000 });
+    ok("chat list renders a seeded group");
+    const seeded = await chat.$$eval(".row, .system", (els) => els.length);
+    seeded > 0 ? ok(`seeded history renders (${seeded} entries)`) : fail("seeded history renders", "empty thread");
+
+    await chat.fill("#input", "post-deploy check");
+    await chat.keyboard.press("Enter");
+    await chat.waitForTimeout(800);
+    const last = (await chat.$$eval(".row .text", (els) => els.map((e) => e.textContent))).pop() ?? "";
+    last.includes("post-deploy check") ? ok("a sent message lands in the thread") : fail("a sent message lands", last);
+
+    await chat.selectOption("#meSelect", "bo");
+    await chat.waitForTimeout(900);
+    const asBo = await chat.$$eval(".row", (els) => els.length);
+    asBo > 0 ? ok("switching identity re-renders the thread") : fail("switching identity", "no rows as Bo");
+  } catch (e) { fail("group chat", e.message); }
+  chatErrors.length === 0 ? ok("no chat page errors") : fail("no chat page errors", chatErrors.join(" | "));
 
   const realErrors = pageErrors.filter((e) => !e.includes("fonts.googleapis"));
   realErrors.length === 0 ? ok("no page errors") : fail("no page errors", realErrors.join(" | "));

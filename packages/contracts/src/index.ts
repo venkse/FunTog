@@ -3,6 +3,7 @@ export * from "./voice";
 export * from "./session";
 export * from "./memory";
 export * from "./crew";
+export * from "./messaging";
 export * from "./services";
 export * from "./wheel";
 export * from "./persona";

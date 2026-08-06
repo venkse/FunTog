@@ -59,6 +59,17 @@ Axes: CRUD + join-token validation QPS; membership reads. Bottlenecks: **join st
 store; **signed/stateless join tokens** (validate O(1), no DB hit); **idempotent** joins; cache
 memberships.
 
+### Messaging — fan-out-bound, group-partitioned
+Axes: send QPS; live devices per group (fan-out width); history depth; uploaded bytes. Bottlenecks:
+**fan-out** (a 50-member group with N live devices is an N-way push per send — shard the tail, never
+widen the log); **blob hashing** (CPU per uploaded byte, the one cost that scales with content size);
+**chat-list reads** for a member with a very deep unread tail. Design: partition by **groupId** with
+**single-writer per group** (the price of a gapless `seq`, and it buys ordering without coordination);
+compute stateless over the log; content-addressed blobs in object storage, never in the log; push is
+best-effort over a durable log, so a dropped socket costs latency, not messages. Measured on the pilot:
+send p50 ~11 µs at 25 live devices, history/list reads flat at 20k messages
+(`npm run bench -w services/messaging`).
+
 ## How to use this
 Agents: read your subsystem's entry + your `AGENTS.md` "Build for horizontal scale" section before
 designing. Run `npm run bench` / `npm run stress` in your folder — they print the scenarios now and

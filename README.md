@@ -14,6 +14,7 @@ owned by one (agentic) subteam, and built against shared contracts in `packages/
 - `packages/contracts/` — the frozen contract surface every team codes against.
 - `packages/mocks/` — contract-faithful fakes of every subsystem, so you can build in isolation.
 - `services/<subsystem>/` — one subsystem per folder, each with its own `AGENTS.md` brief.
+- `docs/contract-changes/` — the record of every change to the frozen contract surface.
 
 ## Quick start (per subteam)
 1. Read `AGENTS.md` (root) and your `services/<you>/AGENTS.md`.
@@ -24,8 +25,9 @@ owned by one (agentic) subteam, and built against shared contracts in `packages/
 ## Run & deploy
 
 `apps/server` is the deployable surface: a small HTTP server wiring the real
-suggestion-engine + venue-knowledge services (stub venue provider) plus the character
-demo pages. Like everything here it runs straight from TypeScript via tsx — no build step.
+suggestion-engine + venue-knowledge + messaging services (stub venue provider) plus the character
+demo pages and the group chat client. Like everything here it runs straight from TypeScript via
+tsx — no build step.
 
 ```sh
 npm install
@@ -34,7 +36,25 @@ npm start --workspace @funtog/server      # http://localhost:3000
 ```
 
 Endpoints: `/` (index), `/healthz`, `GET|POST /api/plans` (params/body: `vibe`, `area`,
-`groundingMode`, `crewConstraints`), `/demo/<page>.html`.
+`groundingMode`, `crewConstraints`), `/demo/<page>.html`, `/chat` (the chat client), and the
+messaging API under `/api/chat/*`.
+
+**Group chat.** `/chat` is a WhatsApp-style client for the crew: group threads, photos, video, voice
+notes, files, links, locations, polls and the night's plan shared into the conversation, with
+replies, reactions, edits/deletes, typing indicators, unread badges and delivery ticks. Open it in
+two tabs (or on two devices) and switch identity to watch the ticks turn blue.
+
+```
+GET    /api/chat/health                      liveness: live connections, stored blobs
+GET    /api/chat/groups?memberId=…           the chat list (last message + unread)
+POST   /api/chat/groups                      create a group
+GET    /api/chat/groups/:id/messages         history — beforeSeq (scrollback) / afterSeq (catch-up)
+POST   /api/chat/groups/:id/messages         send (text and/or attachments; clientMsgId = idempotent)
+POST   /api/chat/groups/:id/read             move the read cursor
+POST   /api/chat/groups/:id/invite           mint a join-by-link invite
+POST   /api/chat/blobs · GET /api/chat/blobs/:id    rich content in and out
+GET    /api/chat/stream?memberId=…           the live tail (server-sent events)
+```
 
 **Container:** `docker build -t funtog . && docker run -p 3000:3000 funtog`
 
@@ -46,5 +66,7 @@ against `/healthz`. Pull a deployed build with `docker pull ghcr.io/venkse/funto
 **Website:** https://venkse.github.io/FunTog/ — a static build of `apps/web`, deployed by
 `.github/workflows/pages.yml` on every push to `main`. It bundles the real suggestion-engine
 and venue-knowledge services with esbuild so plan generation runs entirely client-side, and
-hosts the character demo pages under `/demo/`. Build locally with
+hosts the character demo pages under `/demo/`. `/chat.html` there runs the **real messaging service
+inside the tab** (no server to talk to on Pages), so the group chat is fully playable — switch
+identity to be the other side of the conversation. Build locally with
 `npm run build --workspace @funtog/web` (output in `apps/web/dist`).
