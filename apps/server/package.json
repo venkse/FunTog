@@ -7,5 +7,6 @@
     "@funtog/contracts": "*",
     "@funtog/suggestion-engine": "*",
     "@funtog/venue-knowledge": "*",
+    "@funtog/messaging": "*",
     "tsx": "^4.16.0"
   } }

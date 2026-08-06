@@ -133,6 +133,7 @@ sequenceDiagram
 | Character Engine | Persona registry | `Render`, `Mediate`, `SetPersona/Overrides` | `VoicePacket`, `PersonaDelta` | Bursty, LLM-bound |
 | Memory + Ledger | Nights, ledgers, persona state | `NightRecord`, `PersonaDelta`, queries | `PersonaState`, `LedgerSnapshot` | Append-only, read-scaled |
 | Venue / Knowledge | Venue cache | `ResolveVenues` | `VenueRef[]` | Read-heavy, external-rate-limited |
+| Messaging | Groups, per-group message log, blobs | `CreateGroup`, `Send`, `MarkRead`, `PutBlob` | `Group`, `Message`, `ChatEvent`, `BlobRef` | Fan-out-bound, group-partitioned |
 
 ---
 
@@ -199,6 +200,11 @@ to a producer.
 | `NightRecord` | Orchestrator (Persistence Writer) | Memory (append) + Character evolution (stream) | the immutable fact of a night |
 | `WheelResult` | Orchestrator (Wheel Authority) | clients (via Realtime); stored in NightRecord | planId + seed |
 | `SessionState` / `TallyUpdated` / `VerdictReached` | Orchestrator | clients (via Realtime) | broadcast session state |
+| `Group` / `GroupSummary` | Messaging | clients (chat list) | membership + last message + unread |
+| `Message` (with `Attachment[]`) | Messaging | clients (thread) | one entry in a group's `seq` log |
+| `BlobRef` | Messaging (blob store) | clients; embedded in `Message` | content address + mime + size |
+| `ChatEvent` | Messaging | clients (live tail) | message / update / receipt / typing / group |
+| `PlanCandidate` (shared into chat) | Suggestion → Orchestrator | Messaging (`{ kind: "plan" }` attachment) | the night's plan, quoted in the thread |
 
 ---
 

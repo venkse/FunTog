@@ -5,7 +5,8 @@
   "dependencies": {
     "@funtog/contracts": "*",
     "@funtog/suggestion-engine": "*",
-    "@funtog/venue-knowledge": "*"
+    "@funtog/venue-knowledge": "*",
+    "@funtog/messaging": "*"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",
