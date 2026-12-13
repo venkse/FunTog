@@ -9,6 +9,7 @@ import { createMemory } from "@funtog/memory-ledger";
 import { createOrchestrator } from "@funtog/convergence-orchestrator";
 import { createCrew } from "@funtog/crew-identity";
 import type { PlanCandidate, SessionState, Vote } from "@funtog/contracts";
+import { SHORT_NAME } from "./voice";
 import { mountMascot, setCharacter, setMood, PERSONA_IDS, type PersonaId, type MascotMood } from "./mascot";
 
 if (typeof globalThis.structuredClone !== "function") {
@@ -26,8 +27,8 @@ const orchestrator = createOrchestrator({
 });
 
 const MEMBERS = [
-  { id: "m_1", name: "Ana" }, { id: "m_2", name: "Bo" },
-  { id: "m_3", name: "Chi" }, { id: "m_4", name: "Dev" },
+  { id: "m_1", name: "Aarav" }, { id: "m_2", name: "Bhavna" },
+  { id: "m_3", name: "Chirag" }, { id: "m_4", name: "Divya" },
 ];
 const WHEEL_COLORS = ["#FF6F61", "#FFC24B", "#B98BE8", "#6BD68A"];
 
@@ -37,7 +38,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 let persona: PersonaId = (localStorage.getItem("funtog.persona") as PersonaId) ?? "troublemaker";
 if (!PERSONA_IDS.includes(persona)) persona = "troublemaker";
-const first = (): string => REGISTRY[persona].displayName.split(" ")[0];
+const first = (): string => SHORT_NAME[persona];
 
 let crewId = "";
 let sessionId = "";
@@ -124,7 +125,7 @@ async function step2(): Promise<void> {
   const vibe = document.createElement("input");
   vibe.id = "vibe"; vibe.value = "lively, natural wine, then something silly";
   const area = document.createElement("select");
-  for (const a of ["Soho", "Shoreditch", "Dalston", "Peckham"]) {
+  for (const a of ["Indiranagar", "Koramangala", "HSR Layout", "Church Street"]) {
     const o = document.createElement("option"); o.textContent = a; area.appendChild(o);
   }
   f.append(vibe, area);
@@ -135,7 +136,7 @@ async function step2(): Promise<void> {
     });
     sessionId = opened.sessionId;
     const link = document.createElement("div"); link.className = "linkbox";
-    link.textContent = "join link (signed, stateless): funtog.app/j/" + opened.joinToken.slice(0, 42) + "…";
+    link.textContent = "join token (signed, stateless): " + opened.joinToken.slice(0, 42) + "…";
     panel.append(link, real("token minted by <code>crew-identity</code> (HMAC, kid-rotatable), session opened by the <code>orchestrator</code>"));
     await sleep(900);
     await step3();
@@ -186,9 +187,12 @@ function plansGrid(withVotes: boolean): HTMLElement {
 }
 
 /* ---------------- step 4: the vote ---------------- */
+const seqs = new Map<string, number>();
 async function castVote(memberId: string, planId: string): Promise<void> {
   votes.set(memberId, planId);
-  const v: Vote = { sessionId, memberId, planId, clientSeq: 1 };
+  const seq = (seqs.get(memberId) ?? 0) + 1;            // a changed vote must win: bump the client sequence
+  seqs.set(memberId, seq);
+  const v: Vote = { sessionId, memberId, planId, clientSeq: seq };
   await orchestrator.castVote(v);
   const s = await orchestrator.getState(sessionId);
   for (const card of Array.from(panel.querySelectorAll<HTMLElement>(".plan"))) {
@@ -226,7 +230,7 @@ function step4(): void {
   converge.onclick = () => void step5();
   panel.append(voters, actions(
     ["Play the crew (ends 2–2)", async () => {
-      speak("Ana and Bo want one thing. Chi and Dev want another. Classic.", "thinking");
+      speak("Aarav and Bhavna want one thing. Chirag and Divya want another. Classic.", "thinking");
       const picks = [candidates[0], candidates[0], candidates[1], candidates[1]];
       for (let i = 0; i < MEMBERS.length; i++) {
         await sleep(650);
@@ -315,9 +319,9 @@ async function step6(): Promise<void> {
   t.textContent = "One week later: a decisive night, and the Ledger remembers";
   panel.append(t);
   speak("Same crew, new night. This time it's 3 against 1…", "plotting");
-  // run night 2 for real, quickly: 3–1 decisive, Dev outvoted
+  // run night 2 for real, quickly: 3–1 decisive, Divya outvoted
   const n2 = await orchestrator.openSession(crewId, {
-    vibe: "cozy dinner then dessert", area: "Soho", groundingMode: "grounded", crewConstraints: {},
+    vibe: "cozy dinner then dessert", area: "Indiranagar", groundingMode: "grounded", crewConstraints: {},
   });
   const s2 = await orchestrator.getState(n2.sessionId);
   const [P, Q] = s2.candidates;
@@ -347,7 +351,7 @@ async function step6(): Promise<void> {
     const med = await character.mediate(crewId, namedTally, led);
     await sleep(600);
     speak(med.read ?? "Noted. I keep score so nobody has to.", med.mood ?? "smug");
-  } catch { speak("Dev gave way tonight. Next close call leans Dev's way. That's the deal.", "smug"); }
+  } catch { speak("Divya gave way tonight. Next close call leans Divya's way. That's the deal.", "smug"); }
 
   panel.append(actions(["One more week: payback time →", () => void step7()]));
 }
@@ -363,7 +367,7 @@ async function step7(): Promise<void> {
 
   // night 3 for real: a 2–2 tie where the owed friend's pick is among the contenders
   const n3 = await orchestrator.openSession(crewId, {
-    vibe: "big loud comeback night", area: "Soho", groundingMode: "grounded", crewConstraints: {},
+    vibe: "big loud comeback night", area: "Indiranagar", groundingMode: "grounded", crewConstraints: {},
   });
   const s3 = await orchestrator.getState(n3.sessionId);
   const [A, B] = s3.candidates;
@@ -413,7 +417,7 @@ mountMascot($("mascot"));
 for (const id of PERSONA_IDS) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "persona"; b.dataset.id = id;
-  b.textContent = REGISTRY[id].displayName.split(" ")[0];
+  b.textContent = SHORT_NAME[id];
   b.onclick = () => {
     persona = id;
     localStorage.setItem("funtog.persona", id);

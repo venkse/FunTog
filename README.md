@@ -6,6 +6,17 @@ plans things — and makes the planning itself fun.
 This is a **modular monorepo**. Each subsystem lives in its own folder under `services/`,
 owned by one (agentic) subteam, and built against shared contracts in `packages/contracts`.
 
+## Try it: plan a night with your crew
+
+**`apps/web/plan.html`** is the playable app (live at `https://venkse.github.io/FunTog/plan.html` once merged):
+name your crew, pick your FunTog, give it a vibe and a Bengaluru area, and it cooks up three
+voiced plans. Pass the phone round for a secret vote; a tie goes to whoever the Ledger says is owed,
+or to the Wheel. Everything runs in the browser and is saved on that phone (crew, Ledger, a vote in
+progress), so a reload never loses a night. Venue names come from the stub provider and are
+placeholders until a real Places feed is plugged in.
+
+Glitch check in a real browser (desktop + phone): `npm run build -w @funtog/web && node apps/web/e2e-plan.mjs`.
+
 ## Navigation
 - `docs/architecture/` — the architecture source of truth (high-level view, sequence, contract
   matrix, and the four subsystem deep-dives). **Read `funtog-architecture.md` first.**

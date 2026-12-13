@@ -30,6 +30,26 @@ jobs:
       # + the harness self-test. Tests run through tsx; there is no build step by design.
       - run: npm test
 
+  # real-browser glitch check of the crew planner (desktop + phone), against a local build
+  web-e2e:
+    name: web e2e (crew planner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npm run build --workspace @funtog/web
+      - run: npx playwright install --with-deps chromium
+      - run: node apps/web/e2e-plan.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-plan-screenshots
+          path: e2e-plan-failure-*.png
+          if-no-files-found: ignore
+
   # NOTE (Phase 2): a strict typecheck job can be added once per-package tsconfigs + @types/node land:
   #   - run: npx tsc --noEmit
   # It is intentionally omitted today so CI reflects only what is genuinely green (the 51-test suite).

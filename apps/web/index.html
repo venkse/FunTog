@@ -80,6 +80,9 @@
   .plan .tagline{margin:-4px 0 0;color:var(--muted);font-size:.85rem;font-style:italic}
   .plan .pitch{margin:0;color:var(--cream);font-size:.92rem;line-height:1.45}
   .plan .arc{margin:0 0 2px;color:var(--muted);font-size:.78rem;letter-spacing:.02em}
+  .cta-wrap{margin:14px 0 18px}
+  .cta-big{display:inline-block;padding:14px 22px;border-radius:999px;background:#FF6F61;color:#fff;font-weight:700;text-decoration:none;font-size:1.05rem;box-shadow:0 6px 18px rgba(255,111,97,.35)}
+  .cta-big:focus-visible{outline:3px solid #222;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -89,12 +92,13 @@
   <p class="sub">The cheeky friend who actually plans the night. Type a vibe — the real
   suggestion engine (running right here in your browser) drafts three night arcs and grounds
   them against the venue knowledge service.</p>
+<p class="cta-wrap"><a class="cta-big" href="./plan.html">Plan a night with your crew →</a></p>
 <div id="personas" role="group" aria-label="Choose your FunTog"></div>
 <p id="persona-tone"></p>
 
   <form id="form">
     <input id="vibe" placeholder="vibe — e.g. rooftop sunset drinks" value="chill birthday dinner" aria-label="vibe" />
-    <input id="area" placeholder="area" value="shoreditch" aria-label="area" />
+    <input id="area" placeholder="area" value="Indiranagar" aria-label="area" />
     <select id="mode" aria-label="grounding mode">
       <option value="grounded" selected>grounded (with venues)</option>
       <option value="shapes">shapes (structure only)</option>
@@ -107,6 +111,7 @@
   <p class="empty" id="empty">Hit “Plan my night” to see FunTog cook.</p>
 
   <nav class="links">
+    <a href="./plan.html">★ Plan a night with your crew</a>
     <a href="./night.html">▶ Demo Night — the full loop</a>
     <a href="./demo/funtog-mascot.html">mascot</a>
     <a href="./demo/funtog-characters.html">characters</a>

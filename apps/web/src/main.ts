@@ -6,6 +6,7 @@ import { createVenue } from "@funtog/venue-knowledge";
 import { createCharacter, REGISTRY } from "@funtog/character-engine";
 import { createMemory } from "@funtog/memory-ledger";
 import type { PlanCandidate, PlanStop, VoicePacket, PlanVoice } from "@funtog/contracts";
+import { SHORT_NAME } from "./voice";
 import { mountMascot, setCharacter, setMood, PERSONA_IDS, type PersonaId } from "./mascot";
 
 // suggestion-engine clones plans with structuredClone (missing on pre-2022 browsers);
@@ -35,7 +36,7 @@ const personasEl = document.getElementById("personas") as HTMLElement;
 const personaTone = document.getElementById("persona-tone") as HTMLElement;
 const introEl = document.getElementById("intro") as HTMLElement;
 
-const firstName = (id: PersonaId): string => REGISTRY[id].displayName.split(" ")[0];
+const firstName = (id: PersonaId): string => SHORT_NAME[id];
 
 // ---- persona picker: choice persists in Memory (override) AND localStorage ----
 let persona: PersonaId =
@@ -116,7 +117,7 @@ form.addEventListener("submit", async (e) => {
   const plans = await suggestion.generatePlans({
     crewId,
     vibe: vibeEl.value.trim() || "chill birthday dinner",
-    area: areaEl.value.trim() || "shoreditch",
+    area: areaEl.value.trim() || "Indiranagar",
     crewConstraints: {},
     groundingMode: modeEl.value === "shapes" ? "shapes" : "grounded",
   });
