@@ -73,3 +73,14 @@ test("mustHave/constraints filter: unsatisfiable → GAP; relaxed → binds (thi
   const ok = await svc.resolveVenues([{ venueType: "wine bar" }], "soho", {});
   assert.ok(ok[0].venueId, "relaxed → binds");
 });
+
+test("launch market: every Bengaluru area binds venues, case- and space-insensitively", async () => {
+  const { BENGALURU_AREAS, isCovered } = await import("../src/index");
+  const svc = createVenue();
+  for (const area of BENGALURU_AREAS) {
+    assert.ok(isCovered(area), `${area} covered`);
+    assert.ok(isCovered("  " + area.toUpperCase().replace(" ", "  ") + " "), `${area} covered when typed loosely`);
+    const refs = await svc.resolveVenues([{ venueType: "lively bar" }, { venueType: "dinner" }], area, {});
+    for (const r of refs) assert.ok(r.venueId && r.name, `${area} binds a venue`);
+  }
+});

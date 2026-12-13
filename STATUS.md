@@ -18,6 +18,17 @@ _Phase 1 (parallel subsystem build) complete: all six subsystems implemented to 
 
 Run it: `npm test` (per subsystem: `npm test -w services/<name>`). Perf: `npm run bench -w services/<name>`.
 
+## Playable crew planner (apps/web/plan.html)
+The real orchestrator, character engine, memory/Ledger, crew identity, suggestion and venue services,
+wired together in the browser: crew → spark → voiced plans → pass-the-phone vote → verdict
+(clear winner / Ledger fairness / Wheel) → locked plan + share text. Seven personas, each with its own
+lines (`apps/web/src/voice.ts`). Crew, Ledger and an in-progress vote persist in localStorage and survive
+reloads; broken or blocked storage falls back to memory. Bengaluru is the launch market in the stub
+venue provider. CI runs a three-night Playwright check on desktop and phone (`web e2e` job), and the
+Pages deploy runs it again against the live site.
+
+Not yet: real multi-device join (needs a hosted server; Pages is static), real venue data.
+
 ## Verified across a real edge
 Suggestion's `grounded` mode was run against the **real** Venue (not the mock) and produced a fully
 bound plan honoring crew constraints, degrading to shapes for uncovered areas with no invented venues.

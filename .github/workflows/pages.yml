@@ -43,3 +43,7 @@ jobs:
           BASE_URL: https://venkse.github.io/FunTog
           EXPECT_COMMIT: ${{ github.sha }}
         run: node apps/web/postdeploy.mjs
+      - name: Crew planner check (live site)
+        env:
+          BASE_URL: https://venkse.github.io/FunTog
+        run: node apps/web/e2e-plan.mjs

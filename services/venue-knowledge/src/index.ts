@@ -1,5 +1,5 @@
 import type { VenueService, VenueRef, SlotSpec, CrewConstraints } from "@funtog/contracts";
-import { stubProvider, type PlacesProvider } from "./provider";
+import { stubProvider, normArea, type PlacesProvider } from "./provider";
 import { pickVenue, GAP } from "./normalize";
 import { VenueCache } from "./cache";
 
@@ -26,7 +26,7 @@ export function createVenue(deps: VenueDeps = {}): VenueService {
   const inflight = new Map<string, Promise<VenueRef | null>>();
 
   const keyFor = (area: string, s: SlotSpec, c: CrewConstraints): string => JSON.stringify([
-    area.trim().toLowerCase(), s.venueType.toLowerCase(), s.priceBand ?? "",
+    normArea(area), s.venueType.toLowerCase(), s.priceBand ?? "",
     (s.mustHave ?? []).slice().sort(), c.veg ?? false, (c.dislikes ?? []).slice().sort(), c.budget ?? "",
   ]);
 
@@ -64,6 +64,6 @@ export function createVenue(deps: VenueDeps = {}): VenueService {
   };
 }
 
-export { stubProvider, isCovered } from "./provider";
+export { stubProvider, isCovered, BENGALURU_AREAS } from "./provider";
 export { GAP } from "./normalize";
 export type { PlacesProvider, RawPlace } from "./provider";

@@ -16,8 +16,18 @@ export interface PlacesProvider {
   lookup(area: string, venueType: string): Promise<RawPlace[]>;
 }
 
-const COVERED = new Set(["soho", "shoreditch", "dalston", "peckham", "clerkenwell"]);
-export function isCovered(area: string): boolean { return COVERED.has(area.trim().toLowerCase()); }
+// Launch market first (Bengaluru), then the original London pilot areas the tests were written on.
+export const BENGALURU_AREAS = [
+  "Indiranagar", "Koramangala", "HSR Layout", "Church Street", "MG Road",
+  "Jayanagar", "JP Nagar", "Whitefield", "Malleshwaram", "BTM Layout",
+] as const;
+const COVERED = new Set([
+  ...BENGALURU_AREAS.map((a) => a.toLowerCase()),
+  "soho", "shoreditch", "dalston", "peckham", "clerkenwell",
+]);
+/** areas compare case- and whitespace-insensitively ("hsr  layout" === "HSR Layout") */
+export const normArea = (area: string): string => area.trim().toLowerCase().replace(/\s+/g, " ");
+export function isCovered(area: string): boolean { return COVERED.has(normArea(area)); }
 
 const ADJ = ["Velvet", "Neon", "Crimson", "Golden", "Sly", "Midnight", "Copper", "Gilded", "Rowdy", "Hidden"];
 const PRICES: RawPlace["price"][] = ["cheap", "comfortable", "splashing"];
@@ -25,10 +35,10 @@ const PRICES: RawPlace["price"][] = ["cheap", "comfortable", "splashing"];
 export const stubProvider: PlacesProvider = {
   async lookup(area, venueType): Promise<RawPlace[]> {
     if (!isCovered(area)) return [];               // coverage gap → empty
-    const a = area.trim().toLowerCase();
+    const a = normArea(area);
     const kind = classify(venueType);
     const seed = hash(a + "|" + venueType.toLowerCase());
-    const n = 1 + (seed % 3);                       // 1..3 deterministic candidates
+    const n = 3 + (seed % 3);                       // 3..5 deterministic candidates (enough for a veg crew)
     const out: RawPlace[] = [];
     for (let i = 0; i < n; i++) {
       const h = hash(`${a}|${venueType}|${i}`);
